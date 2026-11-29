@@ -105,112 +105,138 @@ const categories = ['全部', '绘画作品', '摄影作品', '收藏图片'] as
     camera: string;
   }
 
-  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gallery-filter]'));
-  const filterPill = document.getElementById('gallery-filter-pill');
-  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-gallery-item]'));
-  const dataEl = document.getElementById('gallery-photos-data');
+  let cleanupGallery: (() => void) | null = null;
 
-  let photos: ResolvedPhoto[] = [];
-  try {
-    if (dataEl?.textContent) photos = JSON.parse(dataEl.textContent) as ResolvedPhoto[];
-  } catch {
-    photos = [];
-  }
+  function initGalleryPage() {
+    const filterPill = document.getElementById('gallery-filter-pill');
+    if (filterPill?.dataset.bound === 'true') return;
 
-  function moveGalleryPill(btn: HTMLElement | undefined, instant = false) {
-    if (!filterPill || !btn) return;
-    if (instant) filterPill.style.transition = 'none';
-    filterPill.style.width = `${btn.offsetWidth}px`;
-    filterPill.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`;
-    if (instant) {
-      void filterPill.offsetWidth;
-      filterPill.style.transition = '';
+    cleanupGallery?.();
+    cleanupGallery = null;
+
+    const dataEl = document.getElementById('gallery-photos-data');
+    if (!filterPill || !dataEl) return;
+    filterPill.dataset.bound = 'true';
+
+    const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gallery-filter]'));
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-gallery-item]'));
+
+    let photos: ResolvedPhoto[] = [];
+    try {
+      if (dataEl.textContent) photos = JSON.parse(dataEl.textContent) as ResolvedPhoto[];
+    } catch {
+      photos = [];
     }
-  }
 
-  let activeBtn = filterBtns[0];
-  requestAnimationFrame(() => moveGalleryPill(activeBtn, true));
-  window.addEventListener('resize', () => moveGalleryPill(activeBtn, true));
-
-  const lb = document.getElementById('gallery-lightbox');
-  const lbImg = lb?.querySelector<HTMLImageElement>('[data-lb-img]');
-  const lbCounter = lb?.querySelector<HTMLElement>('[data-lb-counter]');
-  const lbCategory = lb?.querySelector<HTMLElement>('[data-lb-category]');
-  const lbDate = lb?.querySelector<HTMLElement>('[data-lb-date]');
-  const lbLocation = lb?.querySelector<HTMLElement>('[data-lb-location]');
-  const lbTitle = lb?.querySelector<HTMLElement>('[data-lb-title]');
-  const lbCaption = lb?.querySelector<HTMLElement>('[data-lb-caption]');
-  const lbCamera = lb?.querySelector<HTMLElement>('[data-lb-camera]');
-  const lbBackdrop = lb?.querySelector<HTMLElement>('[data-lb-backdrop]');
-  const lbClose = lb?.querySelector<HTMLElement>('[data-lb-close]');
-  const lbPrev = lb?.querySelector<HTMLElement>('[data-lb-prev]');
-  const lbNext = lb?.querySelector<HTMLElement>('[data-lb-next]');
-
-  let currentIdx = 0;
-
-  function renderLightbox(idx: number) {
-    if (photos.length === 0) return;
-    currentIdx = (idx + photos.length) % photos.length;
-    const p = photos[currentIdx];
-    if (lbImg) {
-      lbImg.src = p.resolvedSrc;
-      lbImg.alt = p.title;
+    function moveGalleryPill(btn: HTMLElement | undefined, instant = false) {
+      if (!filterPill || !btn) return;
+      if (instant) filterPill.style.transition = 'none';
+      filterPill.style.width = `${btn.offsetWidth}px`;
+      filterPill.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`;
+      if (instant) {
+        void filterPill.offsetWidth;
+        filterPill.style.transition = '';
+      }
     }
-    if (lbCounter) lbCounter.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
-    if (lbCategory) lbCategory.textContent = p.category;
-    if (lbDate) lbDate.textContent = p.date;
-    if (lbLocation) lbLocation.textContent = p.location;
-    if (lbTitle) lbTitle.textContent = p.title;
-    if (lbCaption) lbCaption.textContent = p.caption;
-    if (lbCamera) lbCamera.textContent = p.camera;
-  }
 
-  function openLightbox(idx: number) {
-    renderLightbox(idx);
-    lb?.classList.remove('hidden');
-    lb?.setAttribute('aria-hidden', 'false');
-  }
+    let activeBtn = filterBtns[0];
+    requestAnimationFrame(() => moveGalleryPill(activeBtn, true));
+    const onResize = () => moveGalleryPill(activeBtn, true);
+    window.addEventListener('resize', onResize);
 
-  function closeLightbox() {
-    lb?.classList.add('hidden');
-    lb?.setAttribute('aria-hidden', 'true');
-  }
+    const lb = document.getElementById('gallery-lightbox');
+    const lbImg = lb?.querySelector<HTMLImageElement>('[data-lb-img]');
+    const lbCounter = lb?.querySelector<HTMLElement>('[data-lb-counter]');
+    const lbCategory = lb?.querySelector<HTMLElement>('[data-lb-category]');
+    const lbDate = lb?.querySelector<HTMLElement>('[data-lb-date]');
+    const lbLocation = lb?.querySelector<HTMLElement>('[data-lb-location]');
+    const lbTitle = lb?.querySelector<HTMLElement>('[data-lb-title]');
+    const lbCaption = lb?.querySelector<HTMLElement>('[data-lb-caption]');
+    const lbCamera = lb?.querySelector<HTMLElement>('[data-lb-camera]');
+    const lbBackdrop = lb?.querySelector<HTMLElement>('[data-lb-backdrop]');
+    const lbClose = lb?.querySelector<HTMLElement>('[data-lb-close]');
+    const lbPrev = lb?.querySelector<HTMLElement>('[data-lb-prev]');
+    const lbNext = lb?.querySelector<HTMLElement>('[data-lb-next]');
 
-  items.forEach((item) => {
-    item.addEventListener('click', () => {
-      const idx = Number(item.dataset.index || '0');
-      openLightbox(idx);
-    });
-  });
+    let currentIdx = 0;
 
-  lbBackdrop?.addEventListener('click', closeLightbox);
-  lbClose?.addEventListener('click', closeLightbox);
-  lbPrev?.addEventListener('click', () => renderLightbox(currentIdx - 1));
-  lbNext?.addEventListener('click', () => renderLightbox(currentIdx + 1));
+    function renderLightbox(idx: number) {
+      if (photos.length === 0) return;
+      currentIdx = (idx + photos.length) % photos.length;
+      const p = photos[currentIdx];
+      if (lbImg) {
+        lbImg.src = p.resolvedSrc;
+        lbImg.alt = p.title;
+      }
+      if (lbCounter) lbCounter.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
+      if (lbCategory) lbCategory.textContent = p.category;
+      if (lbDate) lbDate.textContent = p.date;
+      if (lbLocation) lbLocation.textContent = p.location;
+      if (lbTitle) lbTitle.textContent = p.title;
+      if (lbCaption) lbCaption.textContent = p.caption;
+      if (lbCamera) lbCamera.textContent = p.camera;
+    }
 
-  document.addEventListener('keydown', (e) => {
-    if (!lb || lb.classList.contains('hidden')) return;
-    if (e.key === 'Escape') closeLightbox();
-    else if (e.key === 'ArrowLeft') renderLightbox(currentIdx - 1);
-    else if (e.key === 'ArrowRight') renderLightbox(currentIdx + 1);
-  });
+    function openLightbox(idx: number) {
+      renderLightbox(idx);
+      lb?.classList.remove('hidden');
+      lb?.setAttribute('aria-hidden', 'false');
+    }
 
-  filterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeBtn = btn;
-      const cat = btn.dataset.galleryFilter || '全部';
-      moveGalleryPill(btn);
+    function closeLightbox() {
+      lb?.classList.add('hidden');
+      lb?.setAttribute('aria-hidden', 'true');
+    }
 
-      filterBtns.forEach((b) => {
-        const active = b === btn;
-        b.className = active
-          ? 'relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-white font-semibold'
-          : 'relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
-      });
-      items.forEach((el) => {
-        const show = cat === '全部' || el.dataset.category === cat;
-        el.classList.toggle('hidden', !show);
+    items.forEach((item) => {
+      item.addEventListener('click', () => {
+        const idx = Number(item.dataset.index || '0');
+        openLightbox(idx);
       });
     });
+
+    lbBackdrop?.addEventListener('click', closeLightbox);
+    lbClose?.addEventListener('click', closeLightbox);
+    lbPrev?.addEventListener('click', () => renderLightbox(currentIdx - 1));
+    lbNext?.addEventListener('click', () => renderLightbox(currentIdx + 1));
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!lb || lb.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') renderLightbox(currentIdx - 1);
+      else if (e.key === 'ArrowRight') renderLightbox(currentIdx + 1);
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeBtn = btn;
+        const cat = btn.dataset.galleryFilter || '全部';
+        moveGalleryPill(btn);
+
+        filterBtns.forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-white font-semibold'
+            : 'relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+        });
+        items.forEach((el) => {
+          const show = cat === '全部' || el.dataset.category === cat;
+          el.classList.toggle('hidden', !show);
+        });
+      });
+    });
+
+    cleanupGallery = () => {
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }
+
+  initGalleryPage();
+  document.addEventListener('astro:page-load', initGalleryPage);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupGallery?.();
+    cleanupGallery = null;
   });
 </script>

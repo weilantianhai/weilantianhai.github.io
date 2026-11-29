@@ -1,3 +1,4 @@
+import { navigate } from 'astro:transitions/client';
 import { toggleTheme } from '@/lib/theme';
 import type { SlashCommandItem } from '@/types/index';
 
@@ -123,7 +124,7 @@ export function mountCommandPalette({ root, items }: CommandPaletteMountOptions)
       return;
     }
     if (item.href) {
-      window.location.href = item.href;
+      void navigate(item.href);
     }
   };
 
@@ -167,23 +168,28 @@ export function mountCommandPalette({ root, items }: CommandPaletteMountOptions)
 
   const onInput = () => filterItems(input.value);
   const onOpenTrigger = () => open('/');
+  const onDocumentClick = (e: MouseEvent) => {
+    const trigger = (e.target as HTMLElement | null)?.closest('[data-open-cmd]');
+    if (trigger) {
+      e.preventDefault();
+      open('/');
+    }
+  };
 
   document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('click', onDocumentClick);
   input.addEventListener('input', onInput);
   backdrop?.addEventListener('click', close);
   closeBtn?.addEventListener('click', close);
   window.addEventListener('lightning:open-command-palette', onOpenTrigger);
 
-  const triggers = document.querySelectorAll('[data-open-cmd]');
-  triggers.forEach((btn) => btn.addEventListener('click', onOpenTrigger));
-
   return () => {
     document.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('click', onDocumentClick);
     input.removeEventListener('input', onInput);
     backdrop?.removeEventListener('click', close);
     closeBtn?.removeEventListener('click', close);
     window.removeEventListener('lightning:open-command-palette', onOpenTrigger);
-    triggers.forEach((btn) => btn.removeEventListener('click', onOpenTrigger));
   };
 }
 

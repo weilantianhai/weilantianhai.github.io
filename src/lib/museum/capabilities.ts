@@ -1,6 +1,6 @@
 export interface CapabilityResult {
   canRun3D: boolean;
-  reason?: 'mobile' | 'no-webgl' | 'reduced-motion';
+  reason?: 'no-webgl' | 'reduced-motion';
 }
 
 export function detectMuseumCapabilities(): CapabilityResult {
@@ -12,16 +12,11 @@ export function detectMuseumCapabilities(): CapabilityResult {
     return { canRun3D: false, reason: 'reduced-motion' };
   }
 
-  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
-  if (window.innerWidth < 900 || isCoarsePointer) {
-    return { canRun3D: false, reason: 'mobile' };
-  }
-
   try {
     const testCanvas = document.createElement('canvas');
     const gl =
-      testCanvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) ||
-      testCanvas.getContext('webgl', { failIfMajorPerformanceCaveat: true }) ||
+      testCanvas.getContext('webgl2') ||
+      testCanvas.getContext('webgl') ||
       testCanvas.getContext('experimental-webgl');
 
     if (!gl) {
@@ -43,9 +38,9 @@ export class FpsGuard {
   private frames = 0;
   private sampleTime = 0;
   private triggered = false;
-  private readonly warmupSeconds = 2.4;
+  private readonly warmupSeconds = 3.2;
   private readonly windowSeconds = 2.6;
-  private readonly minFps = 18;
+  private readonly minFps = 14;
 
   constructor(private readonly onLowFps: () => void) {}
 

@@ -16,6 +16,7 @@ export interface PedestalBay {
   exhibitAnchorY: number;
   hitMesh: THREE.Mesh;
   spotLight: THREE.SpotLight;
+  pictureLight: THREE.PointLight;
   plaqueMat: THREE.MeshStandardMaterial;
   lightTex: THREE.CanvasTexture;
   darkTex: THREE.CanvasTexture;
@@ -204,6 +205,7 @@ export function buildMuseumEnvironment(
     const louver = new THREE.Mesh(louverGeom, wallMat);
     louver.position.set(centerX, 9.75, lz);
     louver.rotation.x = 0.32;
+    louver.castShadow = true;
     scene.add(louver);
   }
 
@@ -557,14 +559,20 @@ export function buildMuseumEnvironment(
       palette.skylightColorHex,
       palette.spotIntensity,
       18,
-      Math.PI / 5.2,
-      0.62,
-      1.0
+      Math.PI / 4.4,
+      0.65,
+      1.25
     );
     spotLight.position.set(x - 1.5, 8.6, z + 1.5);
     spotLight.target.position.set(x, 1.7, z);
     scene.add(spotLight);
     scene.add(spotLight.target);
+
+    const pictureLightY = pav.id === 'gallery' ? 3.85 : 4.42;
+    const pictureLightX = pav.id === 'gallery' ? x + 0.38 : x;
+    const pictureLight = new THREE.PointLight(0xffcf8c, 0, 7.8, 1.5);
+    pictureLight.position.set(pictureLightX, pictureLightY, -4.15);
+    scene.add(pictureLight);
 
     const hitMesh = new THREE.Mesh(hitGeom, hitMat);
     hitMesh.position.set(x, 1.85, z);
@@ -578,6 +586,7 @@ export function buildMuseumEnvironment(
       exhibitAnchorY: 1.98,
       hitMesh,
       spotLight,
+      pictureLight,
       plaqueMat,
       lightTex,
       darkTex,

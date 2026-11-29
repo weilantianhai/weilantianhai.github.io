@@ -38,11 +38,16 @@ export interface GitHubRepo {
   name: string;
   description: string | null;
   stargazers_count: number;
+  forks_count?: number;
   language: string | null;
   homepage: string | null;
   html_url: string;
   pushed_at: string;
   updated_at: string;
+  created_at?: string;
+  default_branch?: string;
+  license?: string | null;
+  readme?: string | null;
   topics: string[];
   fork: boolean;
   archived: boolean;
@@ -78,7 +83,11 @@ export interface GitHubProfile {
 export interface GitHubDataSnapshot {
   username: string;
   syncedAt: string;
-  source: 'github-api' | 'github-rest-with-fallback-calendar' | 'offline-fallback';
+  source:
+    | 'github-api'
+    | 'github-public-contributions'
+    | 'github-rest-with-fallback-calendar'
+    | 'offline-fallback';
   profile: GitHubProfile;
   repos: GitHubRepo[];
   contributions: ContributionCalendar;
@@ -86,19 +95,8 @@ export interface GitHubDataSnapshot {
 
 export interface ProjectMetaConfig {
   repo: string;
-  slug?: string;
-  catalogNo: string;
-  year: string;
-  featured: boolean;
-  order: number;
   artifactType: ArtifactType;
-  accentColor: string;
-  displayName: string;
-  subtitle: string;
-  highlightSummary: string;
-  architectureNotes: string[];
-  customTags: string[];
-  relatedNoteId?: string;
+  accentColor?: string;
 }
 
 export interface ExhibitionProject {
@@ -116,11 +114,15 @@ export interface ExhibitionProject {
   architectureNotes: string[];
   customTags: string[];
   stars: number;
+  forks: number;
+  license: string | null;
+  defaultBranch: string;
   language: string;
   updatedAt: string;
   homepage: string | null;
   htmlUrl: string;
   topics: string[];
+  readme: string | null;
   relatedNoteId?: string;
 }
 

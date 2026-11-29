@@ -10,29 +10,60 @@ import type {
 const snapshot = githubDataJson as GitHubDataSnapshot;
 const metaConfigs = projectsMetaJson as ProjectMetaConfig[];
 
-function mergeRepoWithMeta(meta: ProjectMetaConfig, repoMap: Map<string, GitHubRepo>): ExhibitionProject {
-  const live = repoMap.get(meta.repo.toLowerCase());
+function extractReadmeLead(readme: string | null | undefined): string | null {
+  if (!readme) return null;
+  const cleaned = readme
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+
+  for (const rawLine of cleaned.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || line.startsWith('>') || /^[-*_]{3,}$/.test(line)) {
+      continue;
+    }
+    const compact = line.replace(/\s+/g, ' ').replace(/[*`~]/g, '').trim();
+    if (compact.length < 4) continue;
+    return compact.length > 140 ? `${compact.slice(0, 140)}…` : compact;
+  }
+  return null;
+}
+
+function toProject(
+  repo: GitHubRepo,
+  index: number,
+  hintMap: Map<string, ProjectMetaConfig>
+): ExhibitionProject {
+  const hint = hintMap.get(repo.name.toLowerCase());
+  const homepage = repo.homepage && repo.homepage.trim().length > 0 ? repo.homepage.trim() : null;
+  const description = repo.description?.trim() || extractReadmeLead(repo.readme) || '暂无仓库简介';
+  const topics = Array.isArray(repo.topics) ? repo.topics : [];
+
   return {
-    slug: meta.slug || meta.repo,
-    repo: meta.repo,
-    catalogNo: meta.catalogNo,
-    year: meta.year,
-    featured: meta.featured,
-    order: meta.order,
-    artifactType: meta.artifactType,
-    accentColor: meta.accentColor,
-    displayName: meta.displayName,
-    subtitle: meta.subtitle,
-    highlightSummary: meta.highlightSummary || live?.description || '暂无简介',
-    architectureNotes: meta.architectureNotes ?? [],
-    customTags: meta.customTags ?? [],
-    stars: live?.stargazers_count ?? 0,
-    language: live?.language ?? 'Code',
-    updatedAt: live?.pushed_at || live?.updated_at || snapshot.syncedAt,
-    homepage: live?.homepage && live.homepage.trim().length > 0 ? live.homepage : null,
-    htmlUrl: live?.html_url || `https://github.com/${snapshot.username}/${meta.repo}`,
-    topics: live?.topics ?? [],
-    relatedNoteId: meta.relatedNoteId,
+    slug: repo.name,
+    repo: repo.name,
+    catalogNo: `NO.${String(index + 1).padStart(2, '0')}`,
+    year: (repo.pushed_at || repo.updated_at || snapshot.syncedAt).slice(0, 4),
+    featured: index < 6,
+    order: index + 1,
+    artifactType: hint?.artifactType ?? 'monolith',
+    accentColor: hint?.accentColor ?? '#5B7A94',
+    displayName: repo.name,
+    subtitle: '',
+    highlightSummary: description,
+    architectureNotes: [],
+    customTags: topics,
+    stars: repo.stargazers_count ?? 0,
+    forks: repo.forks_count ?? 0,
+    license: repo.license ?? null,
+    defaultBranch: repo.default_branch || 'main',
+    language: repo.language || 'Code',
+    updatedAt: repo.pushed_at || repo.updated_at || snapshot.syncedAt,
+    homepage,
+    htmlUrl: repo.html_url,
+    topics,
+    readme: repo.readme ?? null,
   };
 }
 
@@ -41,45 +72,20 @@ export function getGitHubSnapshot(): GitHubDataSnapshot {
 }
 
 export function getAllProjects(): ExhibitionProject[] {
-  const repoMap = new Map<string, GitHubRepo>();
-  for (const repo of snapshot.repos) {
-    repoMap.set(repo.name.toLowerCase(), repo);
+  const hintMap = new Map<string, ProjectMetaConfig>();
+  for (const meta of metaConfigs) {
+    hintMap.set(meta.repo.toLowerCase(), meta);
   }
 
-  const configuredNames = new Set(metaConfigs.map((item) => item.repo.toLowerCase()));
-  const merged = metaConfigs
+  return snapshot.repos
+    .filter((repo) => !repo.fork && !repo.archived)
     .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((meta) => mergeRepoWithMeta(meta, repoMap));
-
-  // Automatically include newly added public GitHub repos not yet listed in projects-meta.json
-  let extraIndex = merged.length + 1;
-  for (const repo of snapshot.repos) {
-    if (configuredNames.has(repo.name.toLowerCase()) || repo.fork || repo.archived) continue;
-    merged.push({
-      slug: repo.name,
-      repo: repo.name,
-      catalogNo: `NO.${String(extraIndex++).padStart(2, '0')}`,
-      year: (repo.pushed_at || snapshot.syncedAt).slice(0, 4),
-      featured: false,
-      order: 900 + extraIndex,
-      artifactType: 'monolith',
-      accentColor: '#B59B78',
-      displayName: repo.name,
-      subtitle: repo.language ? `${repo.language} Repository` : 'GitHub Repository',
-      highlightSummary: repo.description || '来自 GitHub 的开源仓库作品。',
-      architectureNotes: [],
-      customTags: repo.topics.length ? repo.topics : repo.language ? [repo.language] : ['GitHub'],
-      stars: repo.stargazers_count,
-      language: repo.language || 'Code',
-      updatedAt: repo.pushed_at || repo.updated_at,
-      homepage: repo.homepage && repo.homepage.trim().length > 0 ? repo.homepage : null,
-      htmlUrl: repo.html_url,
-      topics: repo.topics,
-    });
-  }
-
-  return merged;
+    .sort((a, b) => {
+      const ta = Date.parse(a.pushed_at || a.updated_at || '') || 0;
+      const tb = Date.parse(b.pushed_at || b.updated_at || '') || 0;
+      return tb - ta;
+    })
+    .map((repo, index) => toProject(repo, index, hintMap));
 }
 
 export function getFeaturedProjects(): ExhibitionProject[] {

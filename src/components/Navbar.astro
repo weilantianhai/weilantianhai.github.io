@@ -134,48 +134,79 @@ const navLinks = [
   import { getTheme, onThemeChange, toggleTheme } from '@/lib/theme';
   import type { ThemeMode } from '@/types/index';
 
-  const labelEl = document.querySelector<HTMLElement>('[data-theme-label]');
-  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-  const mobileBtn = document.getElementById('mobile-menu-toggle');
-  const mobileDrawer = document.getElementById('mobile-nav-drawer');
+  let cleanupNav: (() => void) | null = null;
 
-  const syncThemeLabel = (mode: ThemeMode) => {
-    if (!labelEl) return;
-    labelEl.textContent = mode === 'blueprint-dark' ? '暮蓝画室' : '日间画廊';
-  };
+  function initNavbar() {
+    const header = document.querySelector('header');
+    if (header?.dataset.navBound === 'true') return;
 
-  syncThemeLabel(getTheme());
-  onThemeChange(syncThemeLabel);
-  toggleBtn?.addEventListener('click', () => toggleTheme());
+    cleanupNav?.();
+    cleanupNav = null;
 
-  mobileBtn?.addEventListener('click', () => {
-    if (!mobileDrawer) return;
-    const isHidden = mobileDrawer.classList.toggle('hidden');
-    mobileBtn.setAttribute('aria-expanded', String(!isHidden));
-  });
+    if (!header) return;
+    header.dataset.navBound = 'true';
 
-  // Sliding nav indicator pill
-  const navRoot = document.getElementById('desktop-nav');
-  const navPill = document.getElementById('desktop-nav-pill');
-  const navItems = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-item]'));
-  const activeNavEl = navItems.find((el) => el.dataset.active === 'true') || navItems[0];
+    const labelEl = header.querySelector<HTMLElement>('[data-theme-label]');
+    const toggleBtn = header.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+    const mobileBtn = document.getElementById('mobile-menu-toggle');
+    const mobileDrawer = document.getElementById('mobile-nav-drawer');
 
-  function moveNavPill(target: HTMLElement | undefined, instant = false) {
-    if (!navRoot || !navPill || !target) return;
-    if (instant) navPill.style.transition = 'none';
-    navPill.style.width = `${target.offsetWidth}px`;
-    navPill.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
-    navPill.style.opacity = '1';
-    if (instant) {
-      void navPill.offsetWidth;
-      navPill.style.transition = '';
+    const syncThemeLabel = (mode: ThemeMode) => {
+      if (!labelEl) return;
+      labelEl.textContent = mode === 'blueprint-dark' ? '暮蓝画室' : '日间画廊';
+    };
+
+    syncThemeLabel(getTheme());
+    const stopTheme = onThemeChange(syncThemeLabel);
+    const onToggleTheme = () => toggleTheme();
+    toggleBtn?.addEventListener('click', onToggleTheme);
+
+    const onMobileClick = () => {
+      if (!mobileDrawer) return;
+      const isHidden = mobileDrawer.classList.toggle('hidden');
+      mobileBtn?.setAttribute('aria-expanded', String(!isHidden));
+    };
+    mobileBtn?.addEventListener('click', onMobileClick);
+
+    const navRoot = document.getElementById('desktop-nav');
+    const navPill = document.getElementById('desktop-nav-pill');
+    const navItems = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-item]'));
+    const activeNavEl = navItems.find((el) => el.dataset.active === 'true') || navItems[0];
+
+    function moveNavPill(target: HTMLElement | undefined, instant = false) {
+      if (!navRoot || !navPill || !target) return;
+      if (instant) navPill.style.transition = 'none';
+      navPill.style.width = `${target.offsetWidth}px`;
+      navPill.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+      navPill.style.opacity = '1';
+      if (instant) {
+        void navPill.offsetWidth;
+        navPill.style.transition = '';
+      }
     }
+
+    moveNavPill(activeNavEl, true);
+    navItems.forEach((el) => {
+      el.addEventListener('mouseenter', () => moveNavPill(el));
+    });
+    const onNavLeave = () => moveNavPill(activeNavEl);
+    const onResize = () => moveNavPill(activeNavEl, true);
+    navRoot?.addEventListener('mouseleave', onNavLeave);
+    window.addEventListener('resize', onResize);
+
+    cleanupNav = () => {
+      stopTheme();
+      toggleBtn?.removeEventListener('click', onToggleTheme);
+      mobileBtn?.removeEventListener('click', onMobileClick);
+      navRoot?.removeEventListener('mouseleave', onNavLeave);
+      window.removeEventListener('resize', onResize);
+    };
   }
 
-  moveNavPill(activeNavEl, true);
-  navItems.forEach((el) => {
-    el.addEventListener('mouseenter', () => moveNavPill(el));
+  initNavbar();
+  document.addEventListener('astro:page-load', initNavbar);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupNav?.();
+    cleanupNav = null;
   });
-  navRoot?.addEventListener('mouseleave', () => moveNavPill(activeNavEl));
-  window.addEventListener('resize', () => moveNavPill(activeNavEl, true));
 </script>

@@ -10,9 +10,10 @@ import type { ThemeMode } from '@/types/index';
 import { FpsGuard } from './capabilities';
 import { buildMuseumEnvironment } from './environment';
 import { createPavilionRuntime } from './exhibits';
+import { computeMuseumLighting } from './lighting';
 import { createArchitecturalTextures } from './textures';
 import { MUSEUM_PALETTES } from './theme-palettes';
-import type { ExhibitRuntime, MuseumOptions, MuseumThemePalette } from './types';
+import type { ExhibitRuntime, MuseumOptions } from './types';
 
 export class MuseumScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -32,8 +33,10 @@ export class MuseumScene {
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNDC = new THREE.Vector2(0, 0);
   private readonly fpsGuard: FpsGuard;
+  private readonly targetSunPos = new THREE.Vector3();
 
-  private targetPalette: MuseumThemePalette;
+  private currentTheme: ThemeMode;
+  private isDarkPlaque: boolean;
   private activeIndex = 0;
   private mode: 'walk' | 'focus' = 'walk';
   private diveMode = false;
@@ -83,28 +86,37 @@ export class MuseumScene {
   private readonly stopThemeListener: () => void;
   private readonly stopAccentListener: () => void;
 
+  private isCompactViewport(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth < 900;
+  }
+
   constructor(private readonly options: MuseumOptions) {
     const { canvas, pavilions, initialTheme, initialSunHour } = options;
-    this.targetPalette = MUSEUM_PALETTES[initialTheme];
+    this.currentTheme = initialTheme;
+    const initialPalette = MUSEUM_PALETTES[initialTheme];
     if (typeof initialSunHour === 'number') {
-      this.sunHour = Math.max(8, Math.min(18, initialSunHour));
+      this.sunHour = Math.max(0, Math.min(24, initialSunHour));
     }
+    const initialLighting = computeMuseumLighting(this.sunHour, this.currentTheme);
+    this.isDarkPlaque = initialTheme === 'blueprint-dark';
 
+    const compact = this.isCompactViewport();
+    const dprCap = compact ? 1.5 : 2;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = this.targetPalette.exposure;
+    this.renderer.toneMappingExposure = initialLighting.exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(this.targetPalette.backgroundHex);
-    this.fog = new THREE.FogExp2(this.targetPalette.fogHex, this.targetPalette.fogDensity);
+    this.scene.background = initialLighting.backgroundColor.clone();
+    this.fog = new THREE.FogExp2(initialLighting.fogColor.getHex(), initialLighting.fogDensity);
     this.scene.fog = this.fog;
 
     // Bake realistic studio IBL environment map
@@ -114,45 +126,55 @@ export class MuseumScene {
     roomEnv.dispose();
     pmrem.dispose();
     this.scene.environment = this.envMap;
-    this.scene.environmentIntensity = this.targetPalette.envIntensity;
+    this.scene.environmentIntensity = initialLighting.envIntensity;
 
-    this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+    this.camera = new THREE.PerspectiveCamera(
+      compact ? 48 : 40,
+      window.innerWidth / Math.max(1, window.innerHeight),
+      0.1,
+      120
+    );
+    if (compact) {
+      this.camPos.set(0, 2.2, 7.25);
+      this.lookAtPos.set(0, 1.22, 0);
+    }
     this.camera.position.copy(this.camPos);
 
     this.hemiLight = new THREE.HemisphereLight(
-      this.targetPalette.hemiSkyHex,
-      this.targetPalette.hemiGroundHex,
-      this.targetPalette.hemiIntensity
+      initialLighting.hemiSkyColor.getHex(),
+      initialLighting.hemiGroundColor.getHex(),
+      initialLighting.hemiIntensity
     );
     this.scene.add(this.hemiLight);
 
     this.skylight = new THREE.DirectionalLight(
-      this.targetPalette.skylightColorHex,
-      this.targetPalette.skylightIntensity
+      initialLighting.skylightColor.getHex(),
+      initialLighting.skylightIntensity
     );
     this.skylight.castShadow = true;
-    this.skylight.shadow.mapSize.set(2048, 2048);
+    const shadowSize = compact ? 1024 : 2048;
+    this.skylight.shadow.mapSize.set(shadowSize, shadowSize);
     this.skylight.shadow.camera.near = 1;
     this.skylight.shadow.camera.far = 36;
-    this.skylight.shadow.camera.left = -8;
-    this.skylight.shadow.camera.right = 8;
-    this.skylight.shadow.camera.top = 8;
-    this.skylight.shadow.camera.bottom = -8;
-    this.skylight.shadow.bias = -0.0004;
-    this.skylight.shadow.normalBias = 0.025;
-    this.skylight.shadow.radius = 3.2;
+    this.skylight.shadow.camera.left = -7.2;
+    this.skylight.shadow.camera.right = 7.2;
+    this.skylight.shadow.camera.top = 7.2;
+    this.skylight.shadow.camera.bottom = -7.2;
+    this.skylight.shadow.bias = -0.0003;
+    this.skylight.shadow.normalBias = 0.018;
+    this.skylight.shadow.radius = 1.8;
     this.scene.add(this.skylight);
     this.scene.add(this.skylight.target);
 
     this.rimLight = new THREE.DirectionalLight(
-      this.targetPalette.rimLightHex,
-      this.targetPalette.rimIntensity
+      initialLighting.rimColor.getHex(),
+      initialLighting.rimIntensity
     );
     this.rimLight.position.set(10, 7, -8);
     this.scene.add(this.rimLight);
 
     this.textures = createArchitecturalTextures();
-    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, this.targetPalette);
+    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, initialPalette);
     const initialAccentHex = getAccentHex(undefined, initialTheme);
     this.env.cobaltMat.color.set(initialAccentHex);
 
@@ -174,30 +196,33 @@ export class MuseumScene {
       this.userSpinX.push(0);
     });
 
-    this.applySunHourToScene();
-
-    // Selective post-processing bloom with MSAA render target
-    try {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rt = new THREE.WebGLRenderTarget(
-        Math.max(1, Math.floor(window.innerWidth * dpr)),
-        Math.max(1, Math.floor(window.innerHeight * dpr)),
-        { samples: 4, type: THREE.HalfFloatType }
-      );
-      this.composer = new EffectComposer(this.renderer, rt);
-      this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
-        this.targetPalette.bloomStrength,
-        0.35,
-        this.targetPalette.bloomThreshold
-      );
-      this.composer.addPass(this.bloomPass);
-      this.composer.addPass(new OutputPass());
-    } catch {
-      this.composer = null;
-      this.bloomPass = null;
+    // Selective post-processing bloom with MSAA render target (desktop only for mobile smoothness)
+    if (!compact) {
+      try {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rt = new THREE.WebGLRenderTarget(
+          Math.max(1, Math.floor(window.innerWidth * dpr)),
+          Math.max(1, Math.floor(window.innerHeight * dpr)),
+          { samples: 4, type: THREE.HalfFloatType }
+        );
+        this.composer = new EffectComposer(this.renderer, rt);
+        this.composer.addPass(new RenderPass(this.scene, this.camera));
+        this.bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(window.innerWidth, window.innerHeight),
+          initialLighting.bloomStrength,
+          0.35,
+          initialLighting.bloomThreshold
+        );
+        this.composer.addPass(this.bloomPass);
+        this.composer.addPass(new OutputPass());
+      } catch {
+        this.composer = null;
+        this.bloomPass = null;
+      }
     }
+
+    this.env.setPlaqueTheme(this.isDarkPlaque);
+    this.lerpLighting(1, true);
 
     this.fpsGuard = new FpsGuard(() => {
       if (!this.disposed) {
@@ -207,8 +232,7 @@ export class MuseumScene {
     });
 
     this.stopThemeListener = onThemeChange((theme: ThemeMode) => {
-      this.targetPalette = MUSEUM_PALETTES[theme];
-      this.env.setPlaqueTheme(theme === 'blueprint-dark');
+      this.currentTheme = theme;
     });
 
     this.stopAccentListener = onAccentChange(({ hex }) => {
@@ -222,27 +246,17 @@ export class MuseumScene {
   }
 
   public setSunHour(hour: number): void {
-    this.sunHour = Math.max(8, Math.min(18, hour));
-    this.applySunHourToScene();
+    this.sunHour = Math.max(0, Math.min(24, hour));
   }
 
-  private applySunHourToScene(): void {
+  private snapSkylightToActiveBay(): void {
     const bay = this.env.bays[this.activeIndex];
     const cx = bay ? bay.x : 0;
     const cz = bay ? bay.z : 0;
-
-    // Normalize 08:00..18:00 to -1..1
-    const norm = (this.sunHour - 13) / 5;
-    const sunOffsetX = norm * 10.5;
-    const sunHeight = 14.5 - Math.abs(norm) * 3.8;
-    const sunOffsetZ = 5.5 + (1 - Math.abs(norm)) * 2.5;
-
-    this.skylight.position.set(cx + sunOffsetX, sunHeight, cz + sunOffsetZ);
-    this.skylight.target.position.set(cx, 1.3, cz);
+    const l = computeMuseumLighting(this.sunHour, this.currentTheme);
+    this.skylight.position.set(cx + l.sunPosOffset[0], l.sunPosOffset[1], cz + l.sunPosOffset[2]);
+    this.skylight.target.position.set(cx, 1.35, cz);
     this.skylight.target.updateMatrixWorld();
-
-    // Synchronize volumetric light shaft tilt
-    this.env.setShaftTilt(-norm * 0.42);
   }
 
   private moveToExhibit(index: number): void {
@@ -250,7 +264,7 @@ export class MuseumScene {
     const clamped = Math.max(0, Math.min(max, index));
     if (clamped === this.activeIndex) return;
     this.activeIndex = clamped;
-    this.applySunHourToScene();
+    this.snapSkylightToActiveBay();
     this.emitState();
   }
 
@@ -290,7 +304,7 @@ export class MuseumScene {
     if (typeof index === 'number') {
       const max = Math.max(0, this.env.bays.length - 1);
       this.activeIndex = Math.max(0, Math.min(max, index));
-      this.applySunHourToScene();
+      this.snapSkylightToActiveBay();
     }
     this.mode = 'focus';
     this.emitState();
@@ -343,8 +357,11 @@ export class MuseumScene {
     if (this.disposed) return;
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const compact = this.isCompactViewport();
+    this.camera.fov = compact ? 48 : 40;
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
     this.renderer.setSize(width, height, false);
     this.composer?.setSize(width, height);
     this.bloomPass?.resolution.set(width, height);
@@ -484,56 +501,81 @@ export class MuseumScene {
     }
   };
 
-  private lerpPalette(delta: number): void {
-    const t = 1 - Math.exp(-5.0 * delta);
-    const p = this.targetPalette;
+  private lerpLighting(delta: number, immediate = false): void {
+    const t = immediate ? 1 : 1 - Math.exp(-5.0 * delta);
+    const l = computeMuseumLighting(this.sunHour, this.currentTheme);
 
-    (this.scene.background as THREE.Color).lerp(new THREE.Color(p.backgroundHex), t);
-    this.fog.color.lerp(new THREE.Color(p.fogHex), t);
-    this.fog.density += (p.fogDensity - this.fog.density) * t;
-    this.scene.environmentIntensity += (p.envIntensity - this.scene.environmentIntensity) * t;
-    this.renderer.toneMappingExposure += (p.exposure - this.renderer.toneMappingExposure) * t;
-
-    if (this.bloomPass) {
-      this.bloomPass.strength += (p.bloomStrength - this.bloomPass.strength) * t;
-      this.bloomPass.threshold += (p.bloomThreshold - this.bloomPass.threshold) * t;
+    const nextDarkPlaque = this.currentTheme === 'blueprint-dark';
+    if (nextDarkPlaque !== this.isDarkPlaque) {
+      this.isDarkPlaque = nextDarkPlaque;
+      this.env.setPlaqueTheme(nextDarkPlaque);
     }
 
-    this.env.floorMat.color.lerp(new THREE.Color(p.floorHex), t);
-    this.env.floorMat.opacity += (p.floorOpacity - this.env.floorMat.opacity) * t;
-    this.env.wallMat.color.lerp(new THREE.Color(p.wallHex), t);
-    this.env.columnMat.color.lerp(new THREE.Color(p.columnHex), t);
-    this.env.pedestalMat.color.lerp(new THREE.Color(p.pedestalHex), t);
-    this.env.metalMat.color.lerp(new THREE.Color(p.metalHex), t);
-    this.env.baseboardMat.color.lerp(
-      new THREE.Color(p.mode === 'blueprint-dark' ? '#2d3640' : '#bcb6ab'),
-      t
-    );
-    this.env.ledMat.color.lerp(new THREE.Color(p.ledStripHex), t);
-    this.env.ledMat.emissive.lerp(new THREE.Color(p.ledStripHex), t);
+    const activeBay = this.env.bays[this.activeIndex];
+    const cx = activeBay ? activeBay.x : 0;
+    const cz = activeBay ? activeBay.z : 0;
+    this.targetSunPos.set(cx + l.sunPosOffset[0], l.sunPosOffset[1], cz + l.sunPosOffset[2]);
+    this.skylight.position.lerp(this.targetSunPos, t);
+    this.skylight.target.position.set(cx, 1.35, cz);
+    this.skylight.target.updateMatrixWorld();
 
-    (this.env.shaftMat.uniforms.uColor.value as THREE.Color).lerp(new THREE.Color(p.shaftHex), t);
+    this.env.setShaftTilt(l.shaftTilt);
+
+    (this.scene.background as THREE.Color).lerp(l.backgroundColor, t);
+    this.fog.color.lerp(l.fogColor, t);
+    this.fog.density += (l.fogDensity - this.fog.density) * t;
+    this.scene.environmentIntensity += (l.envIntensity - this.scene.environmentIntensity) * t;
+    this.renderer.toneMappingExposure += (l.exposure - this.renderer.toneMappingExposure) * t;
+
+    if (this.bloomPass) {
+      this.bloomPass.strength += (l.bloomStrength - this.bloomPass.strength) * t;
+      this.bloomPass.threshold += (l.bloomThreshold - this.bloomPass.threshold) * t;
+    }
+
+    this.env.floorMat.color.lerp(l.floorColor, t);
+    this.env.floorMat.opacity += (l.floorOpacity - this.env.floorMat.opacity) * t;
+    const reflectorMat = this.env.reflector.material as THREE.ShaderMaterial | undefined;
+    const reflectorColorUniform = reflectorMat?.uniforms?.color?.value as THREE.Color | undefined;
+    reflectorColorUniform?.lerp(l.reflectorColor, t);
+
+    this.env.wallMat.color.lerp(l.wallColor, t);
+    this.env.columnMat.color.lerp(l.columnColor, t);
+    this.env.pedestalMat.color.lerp(l.pedestalColor, t);
+    this.env.metalMat.color.lerp(l.metalColor, t);
+    this.env.baseboardMat.color.lerp(l.baseboardColor, t);
+
+    this.env.ledMat.color.lerp(l.ledColor, t);
+    this.env.ledMat.emissive.lerp(l.ledEmissiveColor, t);
+    this.env.ledMat.emissiveIntensity +=
+      (l.ledEmissiveIntensity - this.env.ledMat.emissiveIntensity) * t;
+
+    (this.env.shaftMat.uniforms.uColor.value as THREE.Color).lerp(l.shaftColor, t);
     this.env.shaftMat.uniforms.uOpacity.value +=
-      (p.shaftOpacity - this.env.shaftMat.uniforms.uOpacity.value) * t;
+      (l.shaftOpacity - this.env.shaftMat.uniforms.uOpacity.value) * t;
 
-    this.env.dustMat.color.lerp(new THREE.Color(p.dustHex), t);
-    this.env.dustMat.opacity += (p.dustOpacity - this.env.dustMat.opacity) * t;
+    this.env.dustMat.color.lerp(l.dustColor, t);
+    this.env.dustMat.opacity += (l.dustOpacity - this.env.dustMat.opacity) * t;
 
-    this.hemiLight.color.lerp(new THREE.Color(p.hemiSkyHex), t);
-    this.hemiLight.groundColor.lerp(new THREE.Color(p.hemiGroundHex), t);
-    this.hemiLight.intensity += (p.hemiIntensity - this.hemiLight.intensity) * t;
+    this.hemiLight.color.lerp(l.hemiSkyColor, t);
+    this.hemiLight.groundColor.lerp(l.hemiGroundColor, t);
+    this.hemiLight.intensity += (l.hemiIntensity - this.hemiLight.intensity) * t;
 
-    this.skylight.color.lerp(new THREE.Color(p.skylightColorHex), t);
-    this.skylight.intensity += (p.skylightIntensity - this.skylight.intensity) * t;
+    this.skylight.color.lerp(l.skylightColor, t);
+    this.skylight.intensity += (l.skylightIntensity - this.skylight.intensity) * t;
 
-    this.rimLight.color.lerp(new THREE.Color(p.rimLightHex), t);
-    this.rimLight.intensity += (p.rimIntensity - this.rimLight.intensity) * t;
+    this.rimLight.color.lerp(l.rimColor, t);
+    this.rimLight.intensity += (l.rimIntensity - this.rimLight.intensity) * t;
 
     this.env.bays.forEach((bay, idx) => {
-      const boost = idx === this.activeIndex || idx === this.hoveredIndex ? 1.25 : 0.88;
-      const targetSpot = p.spotIntensity * boost;
-      bay.spotLight.color.lerp(new THREE.Color(p.skylightColorHex), t);
+      const boost = idx === this.activeIndex || idx === this.hoveredIndex ? 1.25 : 0.85;
+      const targetSpot = l.spotIntensity * boost;
+      bay.spotLight.color.lerp(l.spotColor, t);
       bay.spotLight.intensity += (targetSpot - bay.spotLight.intensity) * t;
+
+      const lampBoost = idx === this.activeIndex || idx === this.hoveredIndex ? 1.15 : 0.9;
+      bay.pictureLight.color.lerp(l.pictureLampColor, t);
+      bay.pictureLight.intensity +=
+        (l.pictureLampIntensity * lampBoost - bay.pictureLight.intensity) * t;
     });
   }
 
@@ -593,7 +635,11 @@ export class MuseumScene {
       anchorY: this.smoothAnchorY,
       targetX: this.smoothTargetX,
       targetY: this.smoothTargetY,
-      visible: this.mode === 'walk' && !this.diveMode && !this.overlaysBlocked,
+      visible:
+        !this.isCompactViewport() &&
+        this.mode === 'walk' &&
+        !this.diveMode &&
+        !this.overlaysBlocked,
     });
   }
 
@@ -607,7 +653,7 @@ export class MuseumScene {
     this.elapsed += delta;
 
     this.fpsGuard.tick(delta);
-    this.lerpPalette(delta);
+    this.lerpLighting(delta);
     this.env.update(this.elapsed);
 
     if (
@@ -655,23 +701,26 @@ export class MuseumScene {
 
     const bay = this.env.bays[this.activeIndex];
     if (bay) {
+      const compact = this.isCompactViewport();
       const camDamp = 1 - Math.exp(-(this.diveMode ? 10 : 5.5) * delta);
 
-      // Frame sculpture cleanly left-of-center (~36% viewport X) so frosted card sits snugly on its right
-      const walkX = bay.x + 1.05 + this.pointerX * 0.22;
-      const walkY = 2.42 - this.pointerY * 0.1;
-      const walkZ = bay.z + 6.45;
+      // Frame sculpture left-of-center on desktop, centered in upper half on compact/mobile viewports
+      const walkX = compact ? bay.x + this.pointerX * 0.14 : bay.x + 1.05 + this.pointerX * 0.22;
+      const walkY = compact ? 2.2 - this.pointerY * 0.06 : 2.42 - this.pointerY * 0.1;
+      const walkZ = compact ? bay.z + 7.25 : bay.z + 6.45;
 
-      const focusX = bay.x - 1.35;
+      const focusX = compact ? bay.x : bay.x - 1.35;
       const focusY = 2.08;
-      const focusZ = bay.z + 3.85;
+      const focusZ = compact ? bay.z + 4.4 : bay.z + 3.85;
 
       let goalX = THREE.MathUtils.lerp(walkX, focusX, this.focusFactor);
       let goalY = THREE.MathUtils.lerp(walkY, focusY, this.focusFactor);
       let goalZ = THREE.MathUtils.lerp(walkZ, focusZ, this.focusFactor);
 
-      let goalLookX = THREE.MathUtils.lerp(bay.x + 0.92, bay.x + 0.72, this.focusFactor);
-      let goalLookY = THREE.MathUtils.lerp(1.66, 1.82, this.focusFactor);
+      let goalLookX = compact ? bay.x : THREE.MathUtils.lerp(bay.x + 0.92, bay.x + 0.72, this.focusFactor);
+      let goalLookY = compact
+        ? THREE.MathUtils.lerp(1.22, 1.58, this.focusFactor)
+        : THREE.MathUtils.lerp(1.66, 1.82, this.focusFactor);
 
       if (this.diveMode) {
         goalX = bay.x;

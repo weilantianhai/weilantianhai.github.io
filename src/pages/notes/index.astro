@@ -72,62 +72,85 @@ const allTags = ['全部', ...Array.from(new Set(notes.flatMap((n) => n.data.tag
 </BaseLayout>
 
 <script>
-  const tagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-note-tag]'));
-  const filterPill = document.getElementById('note-filter-pill');
-  const searchInput = document.getElementById('note-search-input') as HTMLInputElement | null;
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-note-card]'));
-  const emptyEl = document.getElementById('notes-empty');
+  let cleanupNotes: (() => void) | null = null;
 
-  let activeTag = '全部';
-  let activeBtn = tagBtns[0];
+  function initNotesFilter() {
+    const filterPill = document.getElementById('note-filter-pill');
+    if (filterPill?.dataset.bound === 'true') return;
 
-  function moveNotePill(btn: HTMLElement | undefined, instant = false) {
-    if (!filterPill || !btn) return;
-    if (instant) filterPill.style.transition = 'none';
-    filterPill.style.width = `${btn.offsetWidth}px`;
-    filterPill.style.height = `${btn.offsetHeight}px`;
-    filterPill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop - 4}px, 0)`;
-    if (instant) {
-      void filterPill.offsetWidth;
-      filterPill.style.transition = '';
+    cleanupNotes?.();
+    cleanupNotes = null;
+
+    const tagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-note-tag]'));
+    const searchInput = document.getElementById('note-search-input') as HTMLInputElement | null;
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-note-card]'));
+    const emptyEl = document.getElementById('notes-empty');
+    if (!filterPill || tagBtns.length === 0) return;
+    filterPill.dataset.bound = 'true';
+
+    let activeTag = '全部';
+    let activeBtn = tagBtns[0];
+
+    function moveNotePill(btn: HTMLElement | undefined, instant = false) {
+      if (!filterPill || !btn) return;
+      if (instant) filterPill.style.transition = 'none';
+      filterPill.style.width = `${btn.offsetWidth}px`;
+      filterPill.style.height = `${btn.offsetHeight}px`;
+      filterPill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop - 4}px, 0)`;
+      if (instant) {
+        void filterPill.offsetWidth;
+        filterPill.style.transition = '';
+      }
     }
-  }
 
-  requestAnimationFrame(() => moveNotePill(activeBtn, true));
-  window.addEventListener('resize', () => moveNotePill(activeBtn, true));
+    requestAnimationFrame(() => moveNotePill(activeBtn, true));
+    const onResize = () => moveNotePill(activeBtn, true);
+    window.addEventListener('resize', onResize);
 
-  function applyFilter() {
-    const query = (searchInput?.value || '').trim().toLowerCase();
-    let visibleCount = 0;
+    function applyFilter() {
+      const query = (searchInput?.value || '').trim().toLowerCase();
+      let visibleCount = 0;
 
-    cards.forEach((card) => {
-      const tags = (card.dataset.tags || '').split(',');
-      const hay = card.dataset.search || '';
-      const matchesTag = activeTag === '全部' || tags.includes(activeTag);
-      const matchesQuery = !query || hay.includes(query);
-      const show = matchesTag && matchesQuery;
-      card.classList.toggle('hidden', !show);
-      if (show) visibleCount += 1;
-    });
-
-    emptyEl?.classList.toggle('hidden', visibleCount > 0);
-  }
-
-  tagBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeBtn = btn;
-      activeTag = btn.dataset.noteTag || '全部';
-      moveNotePill(btn);
-
-      tagBtns.forEach((b) => {
-        const isCurrent = b === btn;
-        b.className = isCurrent
-          ? 'relative z-10 px-3 py-1 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-white font-semibold'
-          : 'relative z-10 px-3 py-1 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+      cards.forEach((card) => {
+        const tags = (card.dataset.tags || '').split(',');
+        const hay = card.dataset.search || '';
+        const matchesTag = activeTag === '全部' || tags.includes(activeTag);
+        const matchesQuery = !query || hay.includes(query);
+        const show = matchesTag && matchesQuery;
+        card.classList.toggle('hidden', !show);
+        if (show) visibleCount += 1;
       });
-      applyFilter();
-    });
-  });
 
-  searchInput?.addEventListener('input', applyFilter);
+      emptyEl?.classList.toggle('hidden', visibleCount > 0);
+    }
+
+    tagBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeBtn = btn;
+        activeTag = btn.dataset.noteTag || '全部';
+        moveNotePill(btn);
+
+        tagBtns.forEach((b) => {
+          const isCurrent = b === btn;
+          b.className = isCurrent
+            ? 'relative z-10 px-3 py-1 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-white font-semibold'
+            : 'relative z-10 px-3 py-1 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+        });
+        applyFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilter);
+
+    cleanupNotes = () => {
+      window.removeEventListener('resize', onResize);
+    };
+  }
+
+  initNotesFilter();
+  document.addEventListener('astro:page-load', initNotesFilter);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupNotes?.();
+    cleanupNotes = null;
+  });
 </script>

@@ -111,12 +111,16 @@ const reading = estimateReadingTime(note.body ?? '');
 </BaseLayout>
 
 <script>
-  // Defensive fallback: upgrade any raw ```html-live pre block left by stale dev caches into a sandboxed iframe card
-  document
-    .querySelectorAll<HTMLPreElement>(
-      '.editorial-prose pre.astro-code[data-language="html-live"], .editorial-prose pre.astro-code[data-language="live-html"]'
-    )
-    .forEach((pre) => {
+  function initNoteDetail() {
+    const prose = document.querySelector('.editorial-prose');
+    if (!prose) return;
+
+    // Defensive fallback: upgrade any raw ```html-live pre block left by stale dev caches into a sandboxed iframe card
+    document
+      .querySelectorAll<HTMLPreElement>(
+        '.editorial-prose pre.astro-code[data-language="html-live"], .editorial-prose pre.astro-code[data-language="live-html"]'
+      )
+      .forEach((pre) => {
       const rawCode = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
       const trimmed = rawCode.trim();
       if (!trimmed) return;
@@ -351,75 +355,81 @@ const reading = estimateReadingTime(note.body ?? '');
     shell.append(header, pre);
   });
 
-  // Sandboxed single-page HTML preview cards inside Markdown notes
-  document.querySelectorAll<HTMLElement>('[data-live-html]').forEach((card) => {
-    const previewWrap = card.querySelector<HTMLElement>('[data-live-preview]');
-    const sourcePre = card.querySelector<HTMLElement>('[data-live-source]');
-    const iframe = card.querySelector<HTMLIFrameElement>('iframe');
-    const tabBtns = card.querySelectorAll<HTMLButtonElement>('[data-live-tab]');
-    const reloadBtn = card.querySelector<HTMLButtonElement>('[data-live-reload]');
-    const copyBtn = card.querySelector<HTMLButtonElement>('[data-live-copy]');
-    const openBtn = card.querySelector<HTMLElement>('[data-live-open]');
+    // Sandboxed single-page HTML preview cards inside Markdown notes
+    document.querySelectorAll<HTMLElement>('[data-live-html]').forEach((card) => {
+      if (card.dataset.liveBound === 'true') return;
+      card.dataset.liveBound = 'true';
+      const previewWrap = card.querySelector<HTMLElement>('[data-live-preview]');
+      const sourcePre = card.querySelector<HTMLElement>('[data-live-source]');
+      const iframe = card.querySelector<HTMLIFrameElement>('iframe');
+      const tabBtns = card.querySelectorAll<HTMLButtonElement>('[data-live-tab]');
+      const reloadBtn = card.querySelector<HTMLButtonElement>('[data-live-reload]');
+      const copyBtn = card.querySelector<HTMLButtonElement>('[data-live-copy]');
+      const openBtn = card.querySelector<HTMLElement>('[data-live-open]');
 
-    tabBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.liveTab;
-        const isSource = mode === 'source';
-        previewWrap?.classList.toggle('hidden', isSource);
-        sourcePre?.classList.toggle('hidden', !isSource);
-        tabBtns.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('is-active', active);
-          b.setAttribute('aria-selected', String(active));
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.liveTab;
+          const isSource = mode === 'source';
+          previewWrap?.classList.toggle('hidden', isSource);
+          sourcePre?.classList.toggle('hidden', !isSource);
+          tabBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
         });
       });
-    });
 
-    reloadBtn?.addEventListener('click', () => {
-      if (!iframe) return;
-      const liveSrc = card.dataset.liveSrc || iframe.getAttribute('src');
-      if (liveSrc) {
-        iframe.setAttribute('src', 'about:blank');
-        requestAnimationFrame(() => {
-          iframe.setAttribute('src', liveSrc);
-        });
-        return;
-      }
-      const html = iframe.getAttribute('srcdoc') || '';
-      iframe.setAttribute('srcdoc', '');
-      requestAnimationFrame(() => {
-        iframe.setAttribute('srcdoc', html);
-      });
-    });
-
-    copyBtn?.addEventListener('click', async () => {
-      const html = iframe?.getAttribute('srcdoc') || sourcePre?.textContent || '';
-      try {
-        await navigator.clipboard.writeText(html);
-        const orig = copyBtn.textContent;
-        copyBtn.textContent = '已复制 ✓';
-        setTimeout(() => {
-          copyBtn.textContent = orig;
-        }, 1600);
-      } catch {
-        copyBtn.textContent = '复制失败';
-      }
-    });
-
-    if (openBtn && openBtn.tagName !== 'A') {
-      openBtn.addEventListener('click', () => {
-        const liveSrc = card.dataset.liveSrc || iframe?.getAttribute('src');
+      reloadBtn?.addEventListener('click', () => {
+        if (!iframe) return;
+        const liveSrc = card.dataset.liveSrc || iframe.getAttribute('src');
         if (liveSrc) {
-          window.open(liveSrc, '_blank', 'noopener,noreferrer');
+          iframe.setAttribute('src', 'about:blank');
+          requestAnimationFrame(() => {
+            iframe.setAttribute('src', liveSrc);
+          });
           return;
         }
-        const html = iframe?.getAttribute('srcdoc') || '';
-        if (!html) return;
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank', 'noopener');
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        const html = iframe.getAttribute('srcdoc') || '';
+        iframe.setAttribute('srcdoc', '');
+        requestAnimationFrame(() => {
+          iframe.setAttribute('srcdoc', html);
+        });
       });
-    }
-  });
+
+      copyBtn?.addEventListener('click', async () => {
+        const html = iframe?.getAttribute('srcdoc') || sourcePre?.textContent || '';
+        try {
+          await navigator.clipboard.writeText(html);
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            copyBtn.textContent = orig;
+          }, 1600);
+        } catch {
+          copyBtn.textContent = '复制失败';
+        }
+      });
+
+      if (openBtn && openBtn.tagName !== 'A') {
+        openBtn.addEventListener('click', () => {
+          const liveSrc = card.dataset.liveSrc || iframe?.getAttribute('src');
+          if (liveSrc) {
+            window.open(liveSrc, '_blank', 'noopener,noreferrer');
+            return;
+          }
+          const html = iframe?.getAttribute('srcdoc') || '';
+          if (!html) return;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          window.open(url, '_blank', 'noopener');
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        });
+      }
+    });
+  }
+
+  initNoteDetail();
+  document.addEventListener('astro:page-load', initNoteDetail);
 </script>

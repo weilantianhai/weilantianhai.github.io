@@ -1,5 +1,7 @@
 ---
+import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import ExhibitEmblem from '@/components/ExhibitEmblem.astro';
+import { getGitHubSnapshot } from '@/lib/projects';
 import type { ExhibitionProject } from '@/types/index';
 import { formatCatalogDate } from '@/utils/date';
 import { withBase } from '@/utils/url';
@@ -9,13 +11,78 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const allTags = Array.from(new Set([...project.customTags, ...project.topics]));
+const snapshot = getGitHubSnapshot();
+const allTags = Array.from(new Set(project.topics));
+
+const globalStore = globalThis as unknown as {
+  __lightningReadmeMdPromise?: ReturnType<typeof createMarkdownProcessor>;
+};
+
+function getMarkdownProcessor() {
+  if (!globalStore.__lightningReadmeMdPromise) {
+    globalStore.__lightningReadmeMdPromise = createMarkdownProcessor({
+      shikiConfig: {
+        themes: {
+          light: 'github-light',
+          dark: 'github-dark-dimmed',
+        },
+        wrap: true,
+      },
+    });
+  }
+  return globalStore.__lightningReadmeMdPromise;
+}
+
+function isRelativeHref(href: string): boolean {
+  return !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href.trim());
+}
+
+function normalizeRepoPath(rawPath: string): string {
+  return rawPath.trim().replace(/^\.\//, '').replace(/^\/+/, '');
+}
+
+function rewriteReadmeMarkdown(raw: string, username: string, repo: string, branch: string): string {
+  const safeRaw = raw.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const rawBase = `https://raw.githubusercontent.com/${username}/${repo}/${encodeURIComponent(branch)}/`;
+  const blobBase = `https://github.com/${username}/${repo}/blob/${encodeURIComponent(branch)}/`;
+
+  return safeRaw
+    .replace(/!\[([^\]]*)\]\(([^)\s]+(?:\s+"[^"]*")?)\)/g, (full, alt: string, inner: string) => {
+      const [urlPart, ...rest] = inner.trim().split(/\s+/);
+      if (!isRelativeHref(urlPart)) return full;
+      const suffix = rest.length ? ` ${rest.join(' ')}` : '';
+      return `![${alt}](${rawBase}${normalizeRepoPath(urlPart)}${suffix})`;
+    })
+    .replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+(?:\s+"[^"]*")?)\)/g, (full, label: string, inner: string) => {
+      const [urlPart, ...rest] = inner.trim().split(/\s+/);
+      if (!isRelativeHref(urlPart)) return full;
+      const suffix = rest.length ? ` ${rest.join(' ')}` : '';
+      return `[${label}](${blobBase}${normalizeRepoPath(urlPart)}${suffix})`;
+    });
+}
+
+let renderedReadmeHtml = '';
+if (project.readme) {
+  try {
+    const mdProcessor = await getMarkdownProcessor();
+    const prepared = rewriteReadmeMarkdown(
+      project.readme,
+      snapshot.username,
+      project.repo,
+      project.defaultBranch
+    );
+    const rendered = await mdProcessor.render(prepared);
+    renderedReadmeHtml = rendered.code;
+  } catch {
+    renderedReadmeHtml = '';
+  }
+}
 ---
 
 <article class="space-y-8">
   <header class="pb-8 border-b border-[var(--border-hairline)]">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <span class="font-catalog text-xs tracking-[0.16em] text-[var(--accent)] font-semibold px-2.5 py-1 rounded-md bg-[var(--bg-tint)]">
           {project.catalogNo} / {project.year}
         </span>
@@ -25,6 +92,16 @@ const allTags = Array.from(new Set([...project.customTags, ...project.topics]));
         <span class="font-catalog text-xs text-[var(--text-muted)]">
           ★ {project.stars}
         </span>
+        {project.forks > 0 && (
+          <span class="font-catalog text-xs text-[var(--text-muted)]">
+            Forks {project.forks}
+          </span>
+        )}
+        {project.license && (
+          <span class="font-catalog text-xs px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+            {project.license}
+          </span>
+        )}
       </div>
 
       <span class="font-catalog text-xs text-[var(--text-muted)]">
@@ -33,12 +110,12 @@ const allTags = Array.from(new Set([...project.customTags, ...project.topics]));
     </div>
 
     <div class="flex items-start justify-between gap-6">
-      <div>
-        <h1 class="font-display text-3xl sm:text-5xl font-bold text-[var(--text-primary)]">
+      <div class="min-w-0">
+        <h1 class="font-display text-3xl sm:text-5xl font-bold text-[var(--text-primary)] break-words">
           {project.displayName}
         </h1>
-        <p class="mt-2.5 text-base sm:text-lg text-[var(--text-secondary)]">
-          {project.subtitle}
+        <p class="mt-2 font-catalog text-xs sm:text-sm text-[var(--text-muted)]">
+          {snapshot.username}/{project.repo} · {project.defaultBranch}
         </p>
       </div>
       <div class="hidden sm:flex w-14 h-14 rounded-xl bg-[var(--bg-tint)] items-center justify-center text-[var(--accent)] shrink-0">
@@ -46,45 +123,27 @@ const allTags = Array.from(new Set([...project.customTags, ...project.topics]));
       </div>
     </div>
 
-    <div class="mt-5 flex flex-wrap gap-2">
-      {allTags.map((tag) => (
-        <span class="font-catalog text-xs px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
-          {tag}
-        </span>
-      ))}
-    </div>
+    {allTags.length > 0 && (
+      <div class="mt-5 flex flex-wrap gap-2">
+        {allTags.map((tag) => (
+          <span class="font-catalog text-xs px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+            {tag}
+          </span>
+        ))}
+      </div>
+    )}
   </header>
 
   <section class="space-y-3">
     <h2 class="font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-      项目概览 / SPECIFICATION
+      仓库简介 / DESCRIPTION
     </h2>
     <p class="text-[16px] leading-relaxed text-[var(--text-primary)]">
       {project.highlightSummary}
     </p>
   </section>
 
-  {project.architectureNotes.length > 0 && (
-    <section class="space-y-4">
-      <h2 class="font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-        结构与工程亮点 / ARCHITECTURE NOTES
-      </h2>
-      <ul class="space-y-3">
-        {project.architectureNotes.map((note, idx) => (
-          <li class="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
-            <span class="font-catalog text-xs text-[var(--accent)] font-semibold pt-0.5">
-              0{idx + 1}
-            </span>
-            <span class="text-[15px] text-[var(--text-secondary)] leading-relaxed">
-              {note}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
-
-  <section class="pt-4 flex flex-wrap items-center gap-3">
+  <section class="pt-1 flex flex-wrap items-center gap-3">
     <a
       href={project.htmlUrl}
       target="_blank"
@@ -117,4 +176,20 @@ const allTags = Array.from(new Set([...project.customTags, ...project.topics]));
       </a>
     )}
   </section>
+
+  {renderedReadmeHtml && (
+    <section class="pt-6 border-t border-[var(--border-hairline)] space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+          README.MD · FROM GITHUB
+        </h2>
+        <span class="font-catalog text-[11px] text-[var(--text-muted)]">
+          raw.githubusercontent.com/{snapshot.username}/{project.repo}
+        </span>
+      </div>
+      <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 sm:p-8 overflow-x-auto">
+        <div class="editorial-prose max-w-none" set:html={renderedReadmeHtml} />
+      </div>
+    </section>
+  )}
 </article>

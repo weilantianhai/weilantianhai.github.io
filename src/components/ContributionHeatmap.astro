@@ -30,7 +30,14 @@ calendar.weeks.forEach((week, idx) => {
   if (!firstDay) return;
   const month = Number(firstDay.date.slice(5, 7)) - 1;
   if (month !== lastMonth) {
-    monthMarkers.push({ weekIndex: idx, label: MONTH_NAMES[month] || '' });
+    const prev = monthMarkers[monthMarkers.length - 1];
+    if (prev && idx - prev.weekIndex < 3) {
+      if (prev.weekIndex === 0) {
+        monthMarkers[monthMarkers.length - 1] = { weekIndex: idx, label: MONTH_NAMES[month] || '' };
+      }
+    } else {
+      monthMarkers.push({ weekIndex: idx, label: MONTH_NAMES[month] || '' });
+    }
     lastMonth = month;
   }
 });
@@ -134,27 +141,35 @@ const levelVarMap: Record<number, string> = {
 </div>
 
 <script>
-  document.querySelectorAll<HTMLElement>('.contribution-heatmap-root').forEach((root) => {
-    const status = root.querySelector<HTMLElement>('[data-hm-status]');
-    if (!status) return;
-    const defaultText = '悬停方块查看单日提交详情';
+  function bindHeatmaps() {
+    document.querySelectorAll<HTMLElement>('.contribution-heatmap-root').forEach((root) => {
+      if (root.dataset.hmBound === 'true') return;
+      root.dataset.hmBound = 'true';
 
-    root.addEventListener('mouseover', (e) => {
-      const btn = (e.target as HTMLElement)?.closest<HTMLElement>('[data-hm-day]');
-      if (!btn) return;
-      const date = btn.dataset.date || '';
-      const count = btn.dataset.count || '0';
-      status.textContent = `${date} · ${count} 次提交`;
-    });
+      const status = root.querySelector<HTMLElement>('[data-hm-status]');
+      if (!status) return;
+      const defaultText = '悬停方块查看单日提交详情';
 
-    root.addEventListener('focusin', (e) => {
-      const btn = (e.target as HTMLElement)?.closest<HTMLElement>('[data-hm-day]');
-      if (!btn) return;
-      status.textContent = `${btn.dataset.date || ''} · ${btn.dataset.count || '0'} 次提交`;
-    });
+      root.addEventListener('mouseover', (e) => {
+        const btn = (e.target as HTMLElement)?.closest<HTMLElement>('[data-hm-day]');
+        if (!btn) return;
+        const date = btn.dataset.date || '';
+        const count = btn.dataset.count || '0';
+        status.textContent = `${date} · ${count} 次提交`;
+      });
 
-    root.addEventListener('mouseleave', () => {
-      status.textContent = defaultText;
+      root.addEventListener('focusin', (e) => {
+        const btn = (e.target as HTMLElement)?.closest<HTMLElement>('[data-hm-day]');
+        if (!btn) return;
+        status.textContent = `${btn.dataset.date || ''} · ${btn.dataset.count || '0'} 次提交`;
+      });
+
+      root.addEventListener('mouseleave', () => {
+        status.textContent = defaultText;
+      });
     });
-  });
+  }
+
+  bindHeatmaps();
+  document.addEventListener('astro:page-load', bindHeatmaps);
 </script>

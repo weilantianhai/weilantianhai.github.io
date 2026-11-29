@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { ClientRouter } from 'astro:transitions';
 import BeijingClock from '@/components/BeijingClock.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import MuseumToolDock from '@/components/MuseumToolDock.astro';
@@ -88,10 +89,10 @@ const commandItems: SlashCommandItem[] = [
     id: `proj-${p.slug}`,
     command: `/${p.slug}`,
     label: `${p.catalogNo} · ${p.displayName}`,
-    description: p.subtitle,
+    description: p.highlightSummary,
     category: '展品' as const,
     href: withBase(`/projects/${p.slug}`),
-    keywords: [p.repo, p.language, ...p.customTags],
+    keywords: [p.repo, p.language, ...p.topics],
   })),
   ...notes.map((n) => ({
     id: `note-${n.id}`,
@@ -112,6 +113,7 @@ const commandItems: SlashCommandItem[] = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <ClientRouter />
     <link rel="icon" type="image/jpeg" href={withBase('/avatar.jpg')} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -180,15 +182,61 @@ const commandItems: SlashCommandItem[] = [
     </script>
   </head>
   <body class={fullViewport ? 'h-screen overflow-hidden' : 'min-h-screen swiss-grid-bg'}>
-    {!fullViewport && <Navbar activeNav={activeNav} />}
+    <div
+      id="app-page-shell"
+      data-full-viewport={fullViewport ? 'true' : 'false'}
+      class={fullViewport ? 'h-full w-full' : ''}
+    >
+      {!fullViewport && <Navbar activeNav={activeNav} />}
 
-    <main class={fullViewport ? 'h-full w-full' : 'pt-24 pb-28 px-4 sm:px-6 max-w-6xl mx-auto swiss-reveal'}>
-      <slot />
-    </main>
+      <main class={fullViewport ? 'h-full w-full' : 'pt-24 pb-28 px-4 sm:px-6 max-w-6xl mx-auto swiss-reveal'}>
+        <slot />
+      </main>
+    </div>
 
     <CommandPalette items={commandItems} />
     <MuseumToolDock isHall={fullViewport} />
     <BeijingClock />
     <SquishyToy />
+
+    <script>
+      import { swapFunctions, type TransitionBeforeSwapEvent } from 'astro:transitions/client';
+
+      const win = window as unknown as { __lightningRouterSwapBound?: boolean };
+      if (!win.__lightningRouterSwapBound) {
+        win.__lightningRouterSwapBound = true;
+        document.addEventListener('astro:before-swap', (rawEvent) => {
+          const event = rawEvent as TransitionBeforeSwapEvent;
+          const oldShell = document.getElementById('app-page-shell');
+          const newShell = event.newDocument.getElementById('app-page-shell');
+          if (!oldShell || !newShell) return;
+
+          const currentTheme = document.documentElement.dataset.theme;
+          const currentAccent = document.documentElement.dataset.accent;
+          const currentStyle = document.documentElement.getAttribute('style');
+
+          event.swap = () => {
+            const newDoc = event.newDocument;
+            swapFunctions.deselectScripts(newDoc);
+            swapFunctions.swapRootAttributes(newDoc);
+            if (currentTheme) document.documentElement.dataset.theme = currentTheme;
+            if (currentAccent) document.documentElement.dataset.accent = currentAccent;
+            if (currentStyle !== null) document.documentElement.setAttribute('style', currentStyle);
+            swapFunctions.swapHeadElements(newDoc);
+            const restoreFocus = swapFunctions.saveFocus();
+            document.body.className = newDoc.body.className;
+            oldShell.replaceWith(newShell);
+            for (const script of Array.from(newDoc.body.querySelectorAll('script'))) {
+              if (script.dataset.astroExec === '') continue;
+              if (newShell.contains(script)) continue;
+              const type = script.getAttribute('type');
+              if (type && type !== 'module' && type !== 'text/javascript') continue;
+              document.body.appendChild(script);
+            }
+            restoreFocus();
+          };
+        });
+      }
+    </script>
   </body>
 </html>

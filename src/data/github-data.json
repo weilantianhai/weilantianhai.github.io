@@ -1,27 +1,50 @@
 {
   "username": "weilantianhai",
-  "syncedAt": "2026-11-28T12:43:35.682Z",
-  "source": "github-rest-with-fallback-calendar",
+  "syncedAt": "2026-11-29T09:31:51.843Z",
+  "source": "github-public-contributions",
   "profile": {
     "login": "weilantianhai",
     "name": "Lightning",
     "bio": null,
     "avatarUrl": "https://avatars.githubusercontent.com/u/164218346?v=4",
     "htmlUrl": "https://github.com/weilantianhai",
-    "publicRepos": 9,
+    "publicRepos": 10,
     "followers": 4,
     "following": 4
   },
   "repos": [
     {
+      "name": "weilantianhai.github.io",
+      "description": null,
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "language": "Astro",
+      "homepage": null,
+      "html_url": "https://github.com/weilantianhai/weilantianhai.github.io",
+      "pushed_at": "2026-11-29T08:34:56Z",
+      "updated_at": "2026-11-29T08:35:02Z",
+      "created_at": "2026-11-29T08:30:45Z",
+      "default_branch": "main",
+      "license": null,
+      "readme": "# LIGHTNING · 蓝白瑞士现代主义个人博客与 3D 展厅\n\n基于 **Astro + Three.js + Tailwind CSS + TypeScript** 构建的纯静态个人博客与空间导览展厅，署名 **Lightning**（GitHub：`weilantianhai`），支持开箱即用的 GitHub Pages 自动部署。\n\n## 核心特性\n\n- **蓝白极简 × 瑞士现代主义双主题**：默认「蓝白瑞士画廊」（浅灰白画布 + 纯白卡片 + 瑞士钴蓝/天蓝强调色 + 冰蓝磨砂玻璃），支持一键切换「深蓝工程蓝图」，Three.js 光照、地面铭牌与 UI 排版同步切换。\n- **3D 四大页面主题展厅 + 2D 模块化网格**：首页 3D 展厅陈列网站四大核心板块（`01 作品馆`、`02 笔记馆`、`03 光影馆`、`04 馆长与动态`），搭载工作室环境反射（IBL）、实时软阴影、平面地面微反射、CAD 倒角车削雕塑，支持**360° 拖拽检视模型**、**实时天光入射角滑轨（08:00–18:00）**与**镜头穿入快门转场**；移动端或低帧率环境自动平滑降级为 2D 瑞士模块化网格视图。\n- **GitHub 静态同步架构**：`scripts/sync-github.mjs` 拉取仓库信息与近一年 Contribution 热力图至 `src/data/github-data.json`，内建离线兜底，无 Token 亦可正常构建。\n- **Markdown 笔记与光影图库**：基于 Astro Content Collections 驱动的笔记系统（标签筛选、检索、右侧 TOC、双主题代码高亮、一键复制、阅读时长估算）与独立瀑布流灯箱图库（分类：`绘画作品` / `摄影作品` / `收藏图片`）。\n- **交互微件**：按 `/` 呼出全局斜杠命令面板、角落实时北京时间（UTC+8）状态卡、以及带弹簧阻尼物理与默认静音合成音效的右下角蓝白「捏捏乐」解压小玩具。\n\n---\n\n## 本地开发指令\n\n```bash\n# 安装依赖\nnpm install\n\n# 同步 GitHub 仓库与热力图数据（可选设置 GITHUB_TOKEN 环境变量）\nnpm run sync:github\n\n# 启动本地开发服务器\nnpm run dev\n\n# 类型与模板检查\nnpm run check\n\n# 纯静态构建（输出至 dist/）\nnpm run build\n\n# 本地预览构建产物\nnpm run preview\n```\n\n---\n\n## 内容维护指南\n\n### 1. 新增 Markdown 笔记\n\n在 `src/content/notes/` 目录下新建 `.md` 文件（例如 `my-new-note.md`），添加如下 Frontmatter 即可自动生成文章页与目录索引：\n\n```markdown\n---\ntitle: \"笔记标题\"\ndescription: \"一段简短的摘要，用于列表与 SEO 描述。\"\npubDate: 2026-12-01\ntags: [\"Astro\", \"Three.js\"]\ncategory: \"架构手记\"\ncatalogNo: \"NOTE.03\"\nrelatedProject: \"jfx34d-agent\" # 可选：关联项目的 slug\ndraft: false\n---\n\n这里开始正文内容……\n```\n\n### 2. 向光影图库添加照片\n\n1. 将图片文件放入 `public/gallery/` 目录（如 `blue-sky.jpg`）。\n2. 在 `src/data/gallery.json` 中追加一条记录（分类支持 `绘画作品`、`摄影作品`、`收藏图片`）：\n\n```json\n{\n  \"id\": \"blue-sky\",\n  \"title\": \"晴空与天窗\",\n  \"src\": \"/gallery/blue-sky.jpg\",\n  \"category\": \"摄影作品\",\n  \"date\": \"2026.11.28\",\n  \"location\": \"美术馆西翼\",\n  \"caption\": \"午后的天光把建筑线条拉得很直。\",\n  \"aspectRatio\": \"3/4\",\n  \"camera\": \"50mm · f/2.0 · ISO 100\"\n}\n```\n\n### 3. 自定义作品清单与展示信息\n\n编辑 `src/data/projects-meta.json`，可调整精选展示顺序（`order`）、是否纳入精选预览（`featured`）、中文简介与架构亮点。\n\n---\n\n## GitHub Pages 部署与每日同步\n\n1. 将本仓库推送至 GitHub 的 `main` 分支。\n2. 打开仓库 **Settings → Pages → Build and deployment → Source**，选择 **GitHub Actions**。\n3. 每次推送至 `main` 时，`.github/workflows/deploy.yml` 会自动识别用户名站点（`weilantianhai.github.io`）或项目子路径（`/<repo>`）完成静态构建与发布。\n4. `.github/workflows/sync-github.yml` 会在每天 UTC 02:00（北京时间 10:00）自动运行 `scripts/sync-github.mjs`，利用仓库内置 `GITHUB_TOKEN` 更新贡献热力图并自动触发重新部署。",
+      "topics": [],
+      "fork": false,
+      "archived": false
+    },
+    {
       "name": "echowall-forum",
       "description": "一个论坛网站实战代码",
       "stargazers_count": 0,
+      "forks_count": 0,
       "language": "Vue",
       "homepage": null,
       "html_url": "https://github.com/weilantianhai/echowall-forum",
       "pushed_at": "2026-11-28T09:13:29Z",
       "updated_at": "2026-11-28T08:21:33Z",
+      "created_at": "2026-11-28T08:17:45Z",
+      "default_branch": "main",
+      "license": null,
+      "readme": "# 回音壁（EchoWall）\n\n一个前后端分离的轻量级社区论坛项目，支持桌面端双栏瀑布流与移动端悬浮液态玻璃底部导航体验。\n\n---\n\n## 界面预览\n\n> 以下截图均使用临时构造的演示数据生成。\n\n### 桌面端首页（双栏瀑布流）\n![桌面端首页](./docs/screenshots/home-desktop.png)\n\n### 帖子详情与评论区\n![帖子详情与评论区](./docs/screenshots/post-detail.png)\n\n### 管理员审核控制台\n![管理员审核控制台](./docs/screenshots/admin-console.png)\n\n### 移动端与悬浮毛玻璃底部导航\n<img src=\"./docs/screenshots/home-mobile.png\" alt=\"移动端首页\" width=\"360\" />\n\n---\n\n## 技术栈\n\n| 模块 | 技术选型 | 目录 |\n|---|---|---|\n| 前端 | Vue 3 + Vite + Vue Router + Axios + FontAwesome | `forum-frontend/` |\n| 后端 | Spring Boot 4 (Java 25) + MyBatis + Spring Security Crypto + JavaMail | `forum-backend/demo/demo/` |\n| 数据库 | MySQL | — |\n\n---\n\n## 核心功能\n\n- **内容浏览与发布**：桌面端 `≥1024px` 双栏瀑布流 / 移动端单栏流、分类标签、帖子详情与配图展示、发帖与二次编辑。\n- **社区互动**：帖子/回复点赞切换、收藏与收藏数统计、多级回复评论、用户关注与关注动态流、站内互动消息通知（支持未读数与一键已读）。\n- **个人中心**：个人主页、获赞/关注/粉丝统计、个人帖子/动态/收藏切换、资料编辑、密码修改与头像裁剪上传。\n- **多端导航体验**：桌面端侧边导航栏 + 移动端 iOS 风格悬浮毛玻璃底部导航栏，支持页面切换过渡与手势跟手横滑。\n- **内容审核与管理后台**：普通用户发帖进入 `pending` 待审队列；管理员登录后进入 `/admin` 控制台，支持待审帖子审核（通过 / 填写原因拒绝并通知作者）及全站帖子分页管理与软删除。\n\n---\n\n## 目录结构\n\n```text\nforum/\n├── docs/screenshots/               # README 演示截图\n├── forum-backend/demo/demo/        # Spring Boot + MyBatis 后端工程\n│   └── src/main/java/com/example/demo/\n│       ├── config/                 # 跨域等配置 (CorsConfig)\n│       ├── controller/             # 业务接口 (Post / User / Reply / Like / Favorite / Follow / Notification / Timeline / Category / Email / Admin)\n│       ├── entity/                 # 数据实体\n│       ├── mapper/                 # MyBatis 注解 Mapper\n│       ├── service/                # 邮件验证码等服务\n│       └── utils/                  # BCrypt 加密与 IPv6 工具\n├── forum-frontend/                 # Vue 3 + Vite 前端工程\n│   └── src/\n│       ├── components/             # BottomNav、SidebarComponent、PostCard、AdminFloatButton、AvatarViewer 等\n│       ├── views/                  # PostList、PostDetail、PostCreate、FollowView、MessageView、ProfileView、AdminConsole 等\n│       ├── router/                 # 路由配置与登录/管理员角色守卫\n│       └── utils/                  # Axios 封装、鉴权状态、导航方向与时间格式化\n└── 项目数据库文档.docx               # 数据库表结构说明文档\n```\n\n---\n\n## 本地运行\n\n### 1. 准备配置\n在 `forum-backend/demo/demo/src/main/resources/application.yml` 中配置本地 MySQL（默认库名 `forum_db`）与邮箱 SMTP 服务。\n\n### 2. 启动后端（默认端口 `8080`）\n```powershell\ncd forum-backend/demo/demo\n.\\mvnw.cmd spring-boot:run\n```\n\n### 3. 启动前端（默认端口 `5173`）\n```powershell\ncd forum-frontend\nnpm install\nnpm run dev\n```\n\n启动后访问 `http://localhost:5173`。",
       "topics": [],
       "fork": false,
       "archived": false
@@ -30,11 +53,16 @@
       "name": "jfx34d-agent",
       "description": "aic比赛的项目的agent接入0外部代码的手搓实现",
       "stargazers_count": 0,
+      "forks_count": 0,
       "language": "Java",
       "homepage": null,
       "html_url": "https://github.com/weilantianhai/jfx34d-agent",
       "pushed_at": "2026-11-28T08:58:27Z",
       "updated_at": "2026-11-28T08:44:00Z",
+      "created_at": "2026-11-28T08:37:35Z",
+      "default_branch": "main",
+      "license": null,
+      "readme": "# JFX34D Agent\n\n面向 **JFX34D（JavaFX 四维几何渲染器）** 的 AI Agent 核心模块与自动化评测/数据集生成工作台。\n\n项目将自然语言指令编译为结构化 **IR（Intermediate Representation，中间表示）** 批量驱动 4D 渲染场景与相机操作，并通过多轮执行回执（Tool Results）实现闭环自纠错与任务收尾；同时提供 `dataset` 工作台用于题库生成、自动/人工评分与模型横向评测。\n\n---\n\n## 总体架构\n\n```text\n用户输入 / 评测任务 (TaskGoal)\n        │\n        ▼\n┌───────────────────────────────────────────────────────────┐\n│  agent.interfaces.AgentInterface (AgentInterfaceImpl)     │\n│  - 单后台守护线程 (agent-worker) + BlockingDeque 请求队列   │\n│  - 多轮闭环调度 (最多 MAX_ROUNDS = 30 轮)                   │\n└───────┬───────────────────────────────────▲───────────────┘\n        │ messages (system + user + receipts)│ Markdown 回执 / 解析错误\n        ▼                                   │\n┌───────────────────────┐       ┌───────────┴───────────────┐\n│ agent.llm.LLMClient   │       │ agent.ir.resolver.IRParser │\n│ - OpenAI 兼容 Chat API │──────▶│ - 校验 version=1 / 操作上限 │\n│ - DeepSeek / LM Studio│ JSON  │ - OperationRegistry (39类) │\n└───────────────────────┘       └───────────┬───────────────┘\n                                            │ IRBundle (IRCommand[])\n                                            ▼\n                                ┌───────────────────────────┐\n                                │ agent.execute.CommandExecutor │\n                                │ - 逐条执行 IOperation       │\n                                │ - GuardedOperation 错误兜底 │\n                                │ - FxThreads 切到 FX 主线程  │\n                                └───────────┬───────────────┘\n                                            │\n                        ┌───────────────────┴───────────────────┐\n                        ▼                                       ▼\n          mai_onsyn.renderer.RendererInterface      HCloudbyte.ui.UIInterface\n               (4D 模型树 / 网格 / 相机状态)              (相机机位书签 / 视口)\n```\n\n---\n\n## 目录与模块划分\n\n```text\njfx34d-agent/\n├── agent/                          # AI Agent 核心运行时（包名：weilantianhai.agent）\n│   ├── config/                     # 配置与密钥加载（AppConfig、DeepSeekConfig、EnvLoader）\n│   ├── interfaces/                 # 对外门面、回调与多轮调度循环\n│   │   ├── AgentInterface.java     # 入口接口：生命周期、队列提交、动态切换 LLMClient\n│   │   ├── ResponseListener.java   # 最终文本回复 / 异常回调\n│   │   └── impl/\n│   │       ├── AgentInterfaceImpl.java # 多轮对话主循环（最多 30 轮）\n│   │       └── TraceAnalysis.java      # 从执行回执中拆分类型级/执行级错误\n│   ├── ir/                         # 中间表示（IR）定义与 39 个场景操作实现\n│   │   ├── IRBundle.java           # 单轮输出结构（version、done、content、operations）\n│   │   ├── IRCommand.java          # 单条指令（type、id、no_result、impl）\n│   │   ├── resolver/\n│   │   │   ├── IRParser.java       # JSON → IRBundle 解析与合法性校验\n│   │   │   └── OperationRegistry.java # 39 种指令的工厂注册表\n│   │   └── operations/             # 具体操作实现（继承 GuardedOperation / FxThreads 调度）\n│   ├── execute/                    # 指令执行器与 Markdown 回执格式化\n│   ├── llm/                        # LLM HTTP 客户端与系统提示词加载（/prompts/system.md）\n│   ├── trace/                      # 逐轮追踪数据（RoundTrace、TraceListener）\n│   └── util/                       # JSON 参数解析辅助\n└── dataset/                        # 评测与数据集采集工作台（包名：weilantianhai.dataset）\n    ├── core/                       # 任务执行器、场景快照与基线复位、自动判据评估\n    ├── tasks/                      # 内置题库、JSONL 加载与 LLM 自动出题\n    ├── store/                      # 数据集落盘（raw / index.jsonl / summary）\n    ├── summary/                    # 指标聚合统计（MetricsAggregator）\n    ├── ui/                         # JavaFX 工作台入口（DatasetLauncher / DatasetApp）\n    └── README.md                   # 数据集工具详细使用说明\n```\n\n---\n\n## 核心设计要点\n\n### 1. 基于 JSON IR 的多轮闭环协议\n- **协议结构**：LLM 每轮返回一条 JSON（`version: 1`），包含 `done`、`content` 与 `operations` 数组（单轮最多 `AppConfig.MAX_OPERATIONS = 50` 条）。\n- **两段式收尾**：当 `done = false` 时执行 `operations`，将 `no_result = false` 的结果拼为 Markdown 回执以 `[Tool Results]` 身份喂回对话继续下一轮；当 `done = true`（且 `operations` 为空）时结束循环并向用户返回 `content`。\n- **容错自愈**：无论是 `IRParser` 解析报错，还是单条操作执行异常，都不会直接中断请求。`GuardedOperation` 会捕获解析期与运行期错误并转为标准 Error Markdown 回传给 LLM，让模型在下一轮自行修正参数或调用方式。\n\n### 2. 39 类受控 4D 场景操作（`OperationRegistry`）\n指令通过 `OperationRegistry` 集中注册，按职责分为 8 组：\n- **相机位置（3）**：`GET_CAMERA_POS`、`MOVE_CAMERA_POS`、`SET_CAMERA_POS`\n- **相机视角（3）**：`GET_CAMERA_VIEW`、`ROTATE_CAMERA_VIEW`、`SET_CAMERA_VIEW`\n- **相机机位书签（6）**：`LIST / SAVE / SET / GO / RENAME / DELETE_CAMERA_BOOKMARK`（联动 `UIInterface`）\n- **模型树管理（9）**：`LIST / CREATE / DELETE / COPY / MERGE / RENAME / SET_MODEL_VISIBLE` 等\n- **模型变换（2）**：`GET_MODEL_MATRIX`、`TRANSFORM_MODEL`\n- **4D 基础几何生成（7）**：`CREATE_TETRAHEDRON`、`CREATE_5CELL`、`CREATE_16CELL`、`CREATE_TESSERACT`、`CREATE_PRISM4`、`CREATE_CONE4`、`CREATE_BALL4`\n- **4D 网格雕刻（7）**：`GET_MODEL_INFO`、`GET_TETRAHEDRON`、`SET_TETRAHEDRON_VERTEX`、`TRANSFORM_TETRAHEDRONS`、`ADD_TETRAHEDRON`、`REMOVE_TETRAHEDRON`、`SLICE_MODEL`\n- **历史数据集查询（2）**：`LIST_DATASET_CATEGORIES`、`GET_DATASET_RECORDS`\n\n### 3. 线程模型与 JavaFX 线程封送\n- `AgentInterfaceImpl` 使用单独的后台守护线程 `agent-worker` 从 `BlockingDeque` 顺序消费请求，不阻塞 UI。\n- 涉及渲染器与 UI 状态读写的 `IOperation` 通过 `FxThreads.call/run`（`Platform.runLater` + `CountDownLatch`）同步封送到 JavaFX Application Thread 执行。\n\n### 4. 模型接入与运行时热切换\n- `LLMClient` 基于 `java.net.http.HttpClient` 对接 OpenAI 兼容 `/chat/completions` 接口，内置两套预设：\n  - **DeepSeek**：从 `src/main/resources/deepseek.properties` 与 `.env` 读取 `baseURL`、`model` 与密钥环境变量名。\n  - **本地 LM Studio**：默认连接 `http://localhost:1234/v1`（`qwen/qwen3.5-9b`）。\n- 支持思考模式开关（`thinking.type` / `reasoning_effort`）及采样温度控制；`AgentInterface.setClient(...)` 支持在任务间隙切换底层模型以做横向对比。\n\n### 5. 可观测性与数据集评测（`trace` + `dataset`）\n- 每轮执行生成 `RoundTrace`，结合 `TraceAnalysis` 将错误细分为 **类型级错误（`typeErrors`）** 与 **执行级错误（`execErrors`）**，并在每轮后通过 `SceneSnapshotter` 采集世界状态快照。\n- 评测工作台入口为 `weilantianhai.dataset.ui.DatasetLauncher`（内含 `StartPanel`、`ScorePanel` 与 4D 视口），具体参数与出题/打分流程参见 [dataset/README.md](./dataset/README.md)。\n\n---\n\n## 运行依赖说明\n\n本仓库为代码模块归档，完整编译运行需将其置于包含以下宿主依赖的 JavaFX / Maven 工程中：\n- **宿主模块**：`mai_onsyn.renderer.*`（4D 渲染引擎）、`HCloudbyte.ui.*`（宿主窗口与机位 UI 接口）\n- **三方库**：`fastjson2`、JavaFX、`atlantafx`（`PrimerDark` 主题）\n- **资源与配置**：classpath 下的 `/prompts/system.md`、`src/main/resources/deepseek.properties` 及根目录 `.env`",
       "topics": [],
       "fork": false,
       "archived": false
@@ -43,11 +71,16 @@
       "name": "vibe-portfolio",
       "description": "猫猫龙娘和小鲸鱼的vibe作品集 —— 存放 Gemini 猫猫、GPT 龙娘、DeepSeek 小鲸鱼作品的仓库",
       "stargazers_count": 0,
+      "forks_count": 0,
       "language": "HTML",
       "homepage": "https://weilantianhai.github.io/vibe-portfolio/",
       "html_url": "https://github.com/weilantianhai/vibe-portfolio",
       "pushed_at": "2026-11-24T17:01:48Z",
       "updated_at": "2026-11-23T16:41:28Z",
+      "created_at": "2026-11-21T05:05:36Z",
+      "default_branch": "main",
+      "license": null,
+      "readme": "# 猫猫龙娘和小鲸鱼的 vibe 作品集\n\n存放 Gemini 猫猫、GPT 龙娘、DeepSeek 小鲸鱼三个模型的作品的仓库。\n\n在线：https://weilantianhai.github.io/vibe-portfolio/\n\n---\n\n## PATROL\n\n**Gemini 猫猫** 制作 · [patrol.html](./patrol.html)\n\n提示词：\n\n<details>\n<summary>展开完整提示词</summary>\n\n> 构建“Patrol”：一个像素艺术风格的战斗机飞行玩具，以单个自包含的HTML文件在浏览器中运行。不使用任何库和图像资源：使用原生WebGL2渲染世界，Canvas 2D渲染驾驶舱，所有内容均由代码绘制。Google Fonts是唯一的外部资源（标题使用像素显示字体，提示使用等宽字体）。这应该感觉像一个精致的独立游戏演示，而不是技术测试，因此将精力投入到外观和飞行手感上。\n>\n> ## 外观\n>\n> - 以低内部分辨率渲染（约340像素高），使用最近邻插值放大以保持像素清晰。使用有限调色板，在色调之间应用有序4x4 Bayer抖动，无抗锯齿，无平滑渐变。\n> - 场景：秋天的湖区，在日落最后一抹余晖中。温暖的低垂太阳，紫罗兰色的阴影，桃色云朵，地平线方向的薄雾，朝向太阳处呈金色，远离太阳处呈丁香色。\n>\n> ## 世界\n>\n> - 在加载时生成无缝平铺的高度场（使用Web Workers并显示进度条），然后在片段着色器中逐像素射线行进渲染，使任何相机角度均可工作。\n> - 水面：从浅青绿色的浅滩到海军蓝的深水深度带，沿岸动画泡沫，短暂的白色闪光，低角度天空反射，以及太阳下的闪光路径。\n> - 陆地：沙滩，浅色草地，橙色、深红和金色斑块状森林，散布的深色针叶树，灰紫色岩石，最高峰上的积雪，微妙的阶梯式阴影，长长的烘焙阴影。\n> - 巡航高度下方的一层蓬松积云，以阶梯色调着色，在地面投下阴影。天空渐变，带有大型太阳盘和细长的云丝。\n>\n> ## 飞机\n>\n> - 原创双引擎双尾战斗机：尖锐的深色雷达罩，金色调泡泡式座舱，截断三角翼，倾斜尾翼带有红色帽顶，发光的喷嘴，灰色和板岩色碎裂迷彩。低多边形网格，以三种色调平面着色，带有单像素深色轮廓。\n> - 翼尖细白蒸汽尾迹，双后燃器喷焰带有白色核心，飞机在地面和云上的阴影，低空掠水时产生的喷溅和尾流。\n>\n> ## 相机与控制\n>\n> - 使用空格键循环三种视角，平滑过渡约一秒：俯视（北向上）、追尾和驾驶舱。\n> - 鼠标控制转向。在俯视视角中，飞机朝光标飞行；在追尾和驾驶舱视角中，光标偏离中心设置转弯和爬升或俯冲。点击：桶滚。按住：后燃器。右键或F键：发射导弹。左右键必须协同工作。\n> - 街机飞行：不会坠毁，在地形前自动拉起，并在玩家首次移动鼠标前飞行懒惰的S形转弯。添加触摸控制，带屏幕按钮。\n>\n> ## 驾驶舱\n>\n> - 手工绘制的像素仪表盘，每个读数均为真实：空速，人工地平线，带数字的高度计，转弯滑移仪，航向，垂直速度，琥珀色地面映射雷达带扫描，引擎仪表，显示本地时间的时钟，警告灯，随后燃器移动的油门杆。\n> - 平视显示器，其俯仰梯度精确对齐外部真实地平线，带有航向带、空速、高度、G值、雷达高度、导弹计数和警告。\n>\n> ## 导弹\n>\n> - 机翼上四个；发射时脱离挂架，几秒后重新装填。它们带着火焰和烟迹飞向机头指向的位置，或在水平飞行时飞向前方地面。\n> - 撞击：闪光、火球、持久烟雾和膨胀冲击环；陆地上留下焦痕和余烬，水面上产生喷柱和泡沫。\n>\n> ## 界面\n>\n> - 所有文本为英语：标题卡，一条安静的控制提示条带导弹计数器，以及声音开关。声音使用Web Audio合成，默认关闭。\n>\n> ## 质量标准\n>\n> - 在集成GPU上平滑运行；如果帧率变慢，自动降低内部分辨率。\n> - 在宣布完成前，在无头浏览器中运行，截图三种视角加一次导弹打击，修复任何看起来不对的地方。模拟几分钟随机飞行和输入以确认无错误。\n\n</details>\n\n---\n\n## 晴天 · 花序唱片｜声音植物志\n\n**GPT 龙娘** 制作，**Gemini 猫猫** 增加细节和交互 · [qingtian.html](./qingtian.html)\n\n一个单文件的交互页：把歌词里那朵小黄花夹在纸上，几年后再取出来，才发现花心是一面可以重听的唱片。",
       "topics": [],
       "fork": false,
       "archived": false
@@ -56,11 +89,16 @@
       "name": "NookVerse",
       "description": "qoder大学生创造力大赛vibe coding项目",
       "stargazers_count": 0,
+      "forks_count": 0,
       "language": "TypeScript",
       "homepage": "",
       "html_url": "https://github.com/weilantianhai/NookVerse",
       "pushed_at": "2026-11-20T03:47:28Z",
       "updated_at": "2026-11-28T09:02:56Z",
+      "created_at": "2026-11-17T14:54:18Z",
+      "default_branch": "main",
+      "license": null,
+      "readme": "# 奇遇角落 · NookVerse\n\n奇遇角落（NookVerse）是 Qoder Sites 上的 3D 微缩沙盘：10m × 10m 房间与 0.1m 吸附、书架多层台面、自由隔断墙、全墙面挂件、地形堆叠、草坡生态羊群、参数化 AI 家具、场景广场与收藏社交。\n渲染层当前为可运行的白模阶段，材质与灯光壳子已独立封装，方便后续美术替换。\n\n## 运行\n\n```bash\nnpm ci\nnpm run dev          # 前端；无后端时自动使用 localStorage 演示数据\nnpm run dev:function # 可选：本地 Node 函数后端（内存数据库，端口 8000）\nnpm run validate:presets\nnpm run build        # 类型检查 + 预设边界校验 + 静态构建\n```\n\n打开终端输出的地址。路由：\n\n- `/` 大厅：我的房间、场景广场、我的收藏 / 我的发布\n- `/room` 我的房间编辑器\n- `/room/:id` 访客只读视图\n\n## AI 建模\n\n编辑器侧栏「AI 建模」或工具栏入口：\n\n1. 选择层级、占地与高度档，输入中文描述；\n2. 请求 `POST /functions/v1/app/api/ai/generate-part`；\n3. 后端代理 DeepSeek，输出经 PartSpec 白名单与边界校验后返回；\n4. 前端实时白模预览，确认后写入个人部件库并直接进入摆放状态。\n\n没有 `DEEPSEEK_API_KEY` 时后端返回确定性 mock 部件；完全不可达时前端也有兜底生成，便于离线演示。\n\n本地后端使用 Key：\n\n```bash\n# 在启动 dev:function 的终端设置，密钥不要写入仓库\nDEEPSEEK_API_KEY=sk-... npm run dev:function\n```\n\n部署到 Qoder Sites 时，在站点 Secret 中配置 `DEEPSEEK_API_KEY`（可选 `DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL`）。\n\n## 数据模式\n\n- **数据库模式**：站点启用函数后端并配置数据库后，场景、点赞、收藏、个人部件库走 Edge Function + Postgres。\n- **本地演示模式**：健康检查不可用或后端报告无数据库时自动切换，数据保存在 `localStorage`（内部键仍沿用 `xiaowu-*`，以兼容已有演示数据），并预置 5 个广场房间（含青青草地地形示例）。\n- 编辑器草稿与个人部件另存于 `localStorage`（`xiaowu-scene-v1`）。\n\n数据库 schema 位于 [`db/schema.sql`](db/schema.sql)，需通过 Qoder Sites 迁移流程应用。\n点赞由 `(scene_id, user_id)` 主键保证每人每场景 1 次。\n\n## 目录\n\n```\nsrc/types/scene.ts        PartSpec 类型、zod 校验、图元包围盒\nsrc/data/presets/         预设部件 JSON（构建时强制边界校验）\nsrc/lib/sceneRules.ts     地形高度、三层落位、矩形碰撞、墙体覆盖、connectGroup 邻居\nsrc/store/useSceneStore.ts 建造状态机（0.1m 吸附 / 地形笔刷 / 自由墙体 / 墙面挂件）\nsrc/engine/SimulationEngine.ts 羊群 idle/walk/eating/fighting 运行时生态\nsrc/components/scene/     EnvironmentStage / TerrainLayer / WallLayer / GrasslandCreatures / PartRenderer / SceneCanvas / PartPreview\nsrc/components/studio/    AI 弹窗、PartGlyph、场景缩略图、设计师 JSON 抽屉\nsrc/pages/                大厅 / 编辑器 / 访客视图\nfunctions/                单入口 Edge Function（平台入口 index.ts + routes.mjs）\ndev/local-backend.mjs     本地 Node 内存后端（与线上路由共用）\nscripts/validate-presets.mjs\ndb/schema.sql\n```\n\n## 设计约定\n\n- **细粒度网格**：房间为 10m × 10m，放置与移动按 0.1m 吸附；同层使用矩形包围盒防重叠。\n- **地形层**：每格 1m × 1m × 0.5m，最多堆 3 层；`getSurfaceY` 自动抬高地毯、家具、摆件和羊群基座。水面顶格不能直接摆普通家具；多格部件需落在同一高度。\n- **三层规则**：rug 贴地；furniture 在地毯完整覆盖时 +0.06m；prop 优先落到锚点家具的台面。\n- **书架/柜体多层台面**：家具可用 `surfaces` 声明顶层与层板高度；摆放摆件时可在编辑器切换层板。\n- **自由墙体**：沿 0.1m 网格边搭建/拆除 1m 墙段，墙基随相邻地形抬高；同线连续墙段可承载 2m 宽的窗/电视。\n- **墙面挂件**：暖屋背墙/左墙与自建墙体都支持 `mount: wall`；独立存储在 `wallItems`，按墙面/面朝向/0.1m 横向定位与碰撞。\n- **connectGroup**：同组同高相邻部件会计算 `neighbors` 四向标记；当前用于地毯接缝补面，渲染层可继续扩展栅栏/水面。\n- **场景与生态**：`envs` 支持暖屋、空间站、青青草地；草地上的 `behavior: \"sheep\"` 羊群运行时游走、吃草、顶牛，位置不写入存档；`interactiveType` 道具可在访客视图点击切换/回弹。\n- **移动端**：手机竖屏会被横屏引导层阻止，必须旋转到横屏后使用；编辑器、访客页与大厅都使用横屏布局。\n- **碰撞**：同层互斥；摆件可落在家具上，家具可压在地毯上；墙体阻挡地面家具但允许地毯穿过；墙面与地面互不干扰。\n- **预设校验**：`scripts/validate-presets.mjs` 使用与前端一致的欧拉旋转包围盒算法，任何图元越过 footprint / heightTier、墙面高度或台面高度都会令 `npm run build` 失败。\n- **美术解耦**：`PartRenderer` 只映射 primitives → mesh，`EnvironmentStage` 只负责壳子与灯光；两者都不依赖 zustand。\n\n## 部署提示\n\n- 路由为浏览器 History 路由，发布时需启用 SPA fallback（`spa: true`）。\n- 线上持久化需要为站点启用函数后端并应用 `db/schema.sql`；未配置时应用会保持可演示的本地模式。\n- 密钥只放 Qoder Sites Secret，不写入仓库或前端产物。\n\n## 文档\n\n- [代码架构、可用接口与扩展指南](docs/ARCHITECTURE_AND_API.md)：模块地图、Store/Engine/API 接口清单，以及新增系统逻辑、新场景、新 3D 建模的接线指南。\n- [部署与更新](docs/DEPLOYMENT.md)：代码修改为何不会自动同步、发布流程、域名与云端升级。\n- [反重力视觉接管 Brief](docs/VISUAL_HANDOFF.md)：阶段二视觉重构的功能边界、验收清单与推荐提示词。\n\n## 协作者独立工作区\n\n- `workspace-a/`：成员 A 独立工作区（建议负责额外系统、交互逻辑、成就/UI 扩展），参见 `workspace-a/README.md`。\n- `workspace-b/`：成员 B 独立工作区（建议负责新增场景舞台、3D 建模预设与环境美术），参见 `workspace-b/README.md`。",
       "topics": [],
       "fork": false,
       "archived": false
@@ -69,11 +107,16 @@
       "name": "threenglish",
       "description": "一个ai英语学习app项目",
       "stargazers_count": 18,
+      "forks_count": 0,
       "language": "TypeScript",
       "homepage": "",
       "html_url": "https://github.com/weilantianhai/threenglish",
       "pushed_at": "2026-11-06T17:35:35Z",
       "updated_at": "2026-11-28T09:01:45Z",
+      "created_at": "2026-10-19T06:25:03Z",
+      "default_branch": "main",
+      "license": null,
+      "readme": "# Threenglish\n\n把脑海里的画面直接用英文说出来，AI 帮你改写成「比现在水平高半档」的版本，并告诉你为什么这么改。\n\n纯前端应用：笔记、画像、词库、发音缓存都存在本机。联网只发生在四处 —— DeepSeek（改写 / AI 查词 / 场景提示）、单词发音（默认有道，可选百度语音）、词库下载（GitHub 或镜像）、检查更新（GitHub Releases）。\n\n- 项目展示页：https://weilantianhai.github.io/threenglish/  （源码在 `docs/`）\n- 最新 Android 安装包：https://github.com/weilantianhai/threenglish/releases/latest\n\n---\n\n## 功能\n\n两套界面并存：旧版默认，Bold 版是 Beta（设置 → 试试新版界面，随时可切回）。\n\n> **实验性内容**：Bold 版界面、角色扮演关卡（含 AI 造卡、沉浸难度「角色只懂英文」）都还在打磨，\n> 可能不稳定、也可能随时改。遇到问题随时切回经典版，数据都还在。\n\n| 模块 | 说明 |\n|---|---|\n| 首页练习 | 一句话一组，每轮 3 句；模型返回改写句、中文翻译、重点锚点分析、语法点、错误类型 |\n| 逐句草稿 | 每说一句立刻落库，攒满三句合并成卡片；撤回会删掉最后一条（仅 Bold 版） |\n| 单词卡片 | 任意英文词点击即查：音标、释义、词形变化、常用搭配、例句、真题例句 |\n| 发音 | 三条路降级：有道在线接口 → 百度语音（填了 Key 才用）→ 设备 TTS |\n| 词库 | 本地离线查词，支持多本词库按需下载、国内镜像加速 |\n| 笔记 | 每组对话自动存档，可标记已掌握、单卡复习、删除 |\n| 错误回炉 | 取笔记里最高频的两类错误出 3 道填空题：有模型按错误类型新编句子，没模型就把你当初改错的地方挖空重填 |\n| 角色扮演（实验） | 情景闯关：和 AI 扮演的角色对话，满足条件才算过关；每轮纠错，结算给星级和复盘。还能说一句想法让 AI 现造一关（草稿可改、可试玩），难度开关「角色只懂英文」 |\n| 我的画像 | 能力档位（A1~C2，含 + 半档）、按词库等级分档的用词分布、高频错误、词库覆盖率 |\n| 外观 | 壁纸（内置两张，按亮暗自动切换 / 本地选图）+ 从图取强调色、亮暗、遮罩强度、卡片透明度、动效倍率（Bold 版） |\n| 设置 / 我 | API Key、AI 兜底查词、AI 场景提示、发音引擎与语速、外观、版本检查、数据管理 |\n\n---\n\n## 技术栈\n\n- Next.js 16（App Router）+ React 19 + TypeScript（`strict`）\n- Tailwind CSS v4\n- Dexie（IndexedDB）：`cards` 笔记 / `drafts` 逐句草稿 / `dicts` 已下载词库 / `audio` 发音缓存\n- OpenAI SDK → DeepSeek API（`deepseek-chat`，JSON 模式 + function calling）\n- 发音：有道在线接口（默认）/ 百度语音（可选）/ 设备语音（Web Speech + 原生 TTS）\n- compromise：本地词形还原 / 过去分词判断\n- Capacitor 8（Android），自定义插件 `NativeTtsPlugin`（原生 TTS）、`AppInfoPlugin`（版本号）\n\n---\n\n## 目录结构\n\n```\napp/\n  page.tsx 等          旧版界面（默认，用户在用）\n  bold/                Bold 版界面（Beta）：练 / 词库 / 笔记 / 我 / 角色扮演\n  roleplay/            角色扮演（两套 UI 共用同一份数据和判定）\ncomponents/            两套共用组件（WordCard、Flashcard、AppHeader、CardStudio…）\nlib/\n  contracts/           纯类型接口（chat / tts）\n  core/                实现选择层（决定用哪个 TTS / 模型客户端 / 造卡）\n  hooks/               UI 唯一入口：useChat / useTts / useRoleplay / useCardStudio\n  roleplay/            角色卡、判定、外部卡库、难度规则、中英拦截\n  transitions/         页面转场（克隆层 + 日期/方向判定）\n  practiceSession.ts   逐句草稿、合并成卡、撤回\n  prompts.ts           提示词（按变化频率分段，静态内容在前）\n  profile.ts           画像计算：词汇/句法/准确度三项分档 + 证据封顶\n  wordStats.ts         词库使用统计（覆盖率、Chao1、等级下限）\n  dictionary.ts        词库运行时索引（内置 3 本 + 可替换槽位）\n  dictRuntime.ts       词库下载、镜像、版本、IndexedDB 持久化\n  dictCatalog.ts       词库目录（分类 + 等级 + 分卷）\n  tts.ts               发音降级链；baiduTts / youdaoTts 是两档在线接口的实现\n  nlp.ts               compromise 封装（lemma / 过去分词）\n  lemma.ts             规则词形还原（不规则动词表 + 后缀规则）\n  aiLookup.ts          AI 兜底查词（带本地缓存）\n  updates.ts           检查更新：发布日期 + 版本串判等\ndocs/                  项目展示页源码（GitHub Pages）\nandroid/               Capacitor 壳 + 自定义插件\nscripts/\n  build-dict.mjs       生成内置词库 JSON\n  make-icons.py        生成图标\n```\n\n---\n\n## 开发\n\n```bash\nnpm install\nnpm run dev          # http://localhost:3000\nnpm run build        # 静态导出到 out/（构建时从 build.gradle 读 versionName 注入）\nnpx tsc --noEmit     # 类型检查\n```\n\n首次使用需要在「设置」里填 DeepSeek API Key（只存 localStorage）。Bold 版入口在设置页底部，选了之后冷启动会记住（存在 `ui_mode`），在 Bold 的「我 → 换回经典版」可以切回来。\n\n---\n\n## 词库系统\n\n### 内置（随包，不需要联网）\n\n| 词库 | 词数 | 说明 |\n|---|---|---|\n| 初中基础 | 1987 | 初中大纲，轻量版 |\n| 高中基础 | 3743 | 高中大纲，轻量版 |\n| CET-4 | 4544 | 含音标 / 例句 / 常用搭配 |\n\n内置词库是**独立槽位**，下载其他词库不会覆盖它们。\n\n### 可下载\n\n数据来自 [KyleBing/dict](https://github.com/KyleBing/dict)：\n\n- 大学考试：CET-6、考研\n- 英语专业：专四、专八\n- 留学考试：雅思、托福、GRE、GMAT、SAT\n- 商务英语：BEC\n- 小学 / 初中 / 高中：人教、外研社、北师大等教材版\n\n### 下载内容三档\n\n| 档位 | 目录 | 内容 |\n|---|---|---|\n| 轻量 | `book-json-simple` | 词 + 释义 + 短语 |\n| 标准（默认） | `book-json-sentence` | + 例句 + 英美音标 |\n| 完整 | `book-json-full` | + 真题例句、同义词、词形变化 |\n\n入口：词库页右上角 `⋯` → 词库管理。分类是横向分页的，镜像配置和下载进度固定在底部。\n\n下载任务是全局的：切页面、按返回键都不会中断，回到词库管理页能接上进度；底部进度条可以取消。同一本词库同时只会有一个任务（重复点击复用它），镜像前缀和内容档位在任务开始时锁定，中途改设置只影响下一次下载。\n\n### 镜像\n\n默认直连 GitHub。国内可填镜像前缀，例如：\n\n```\nhttps://ghproxy.net/https://raw.githubusercontent.com/KyleBing/dict/master\n```\n\n下载每个分卷单独计时 3 分钟，超时会提示换镜像。\n\n### 重新生成内置词库\n\n```bash\nnpm run build:dict            # 用 cet/ 本地分卷\nnpm run build:dict:full       # 从网络拉例句版（需要联网）\n```\n\n---\n\n## 画像算法\n\n**所有指标都从用户原句计算，不看 AI 的改写结果**——否则会形成「AI 改得越多 → 用户分越低」的倒灌回路。\n\n拆成三个分项各自映射档位，再加权合成（`0.45 词汇 + 0.30 句法 + 0.25 准确度`；某个分项判断不了时，把它的权重让给其余分项）：\n\n- **词汇**：按词库等级分档（小学 / 初中 / 高中 / 四级 / 六级 / 考研·专四·留学 / 专八），多词库共有的词**按最低等级算**。\n  表外词里的长词 / 拉丁词缀词算作高阶证据；剩下的表外占比 ≥ 40% 时不判词汇档，显示「—」而不是猜一个低档。\n- **句法**：每句的复杂结构数（从句 + 1.2×非谓语 + 0.8×被动）+ 名词短语加分。\n  NP 加分用 compromise 的 `nouns()` 取最长名词短语，平均超过 2.5 词才计分（封顶 0.9），\n  用来捕捉「多层修饰的 NP」这种正则看不见的结构。\n- **准确度**：只看模型标注的 `errorTypes`。`errorTypes: []` 视为「零错误」而不是「没数据」；完全没有该字段时才给中性档。\n  错误按严重度计权（参考 error gravity 的 global / local 划分）：\n\n  | 级别 | 类型 | 权重 |\n  |---|---|---|\n  | 致命 | 主谓一致 / 时态 / 词形 / 非谓语 / 从句 | 1.0 |\n  | 中等 | 冠词 / 单复数 / 介词 / 代词 / 比较级 / 情态 / 语序 | 0.7 |\n  | 轻微 | 搭配 / 拼写 / 其他（润色与笔误） | 0.4 |\n\n  同时提示词里明确要求：AI 自己的润色、换更高级的同义词、调语序，不许写进 `errorTypes`。\n\n改写幅度（原句与改写句的编辑距离）**只做展示，不参与打分**。\n\n统计先按「原句 + 改写句」去重，避免同一句既在笔记里又在对话历史里被算两次。窗口是最近一年、最多 120 句。\n\n### 证据不足封顶\n\n句子太少时不给最高档（语言测评同样规则：证据不足不能授予顶级水平）：\n\n| 样本 | 综合档位上限 |\n|---|---|\n| < 8 句 | B2 |\n| 8~19 句 | C1 |\n| ≥ 20 句 | C2 |\n\n被封顶时画像页会提示「单项表现不错，但样本还不够」。\n\n### 词汇量估计\n\n不再把几个估计器取 `max` 凑成一个数（它们答的是不同问题，取最大只会挑最乐观的那个）。\n现在画像页分三行，各自标明性质：\n\n| 显示 | 性质 | 来源 |\n|---|---|---|\n| 已主动使用 N 个不同的词 | **事实** | 去重后的实际用词数 |\n| 至少认识 M 个词 | **推断** | 等级证据下限：在哪一档产出过 ≥3 个不同的词，就至少认识底下那批（小学 700 → 专八 6500 词族），再乘 `min(1, 内容词/200)` 的样本系数；词库外的长词也算高阶证据 |\n| 样本覆盖率 X% | **质量指标** | Good–Turing `Ĉ = 1 − f1/n`，越低说明还有越多新词没出现 |\n\n等级下限刻意不读综合档位，避免「档位影响词汇量、词汇量又影响档位」的循环。\n\n词库覆盖率也用这个「至少认识」的量来估：分母取「该词库 + 它下面所有已安装词库」的总量，\n这样练几句也能看到 100% / 96% / 54% 这种有区分度的数，而不是一律 0.x%。\n\n### 句法用「均值 + 75 分位」\n\n说话不会句句都在巅峰（打招呼、寒暄的句子必然更简单）。所以句法分 = `0.5 × 平均复杂度 + 0.5 × 75 分位复杂度`：\n均值代表平时状态，75 分位代表「认真写能写到什么程度」，既不被一句 hello 拉死，也不会被一句长句带飞。\n\n---\n\n## 打包 Android\n\n```bash\nnpm run build\nnpx cap sync android\ncd android\ngradlew.bat assembleRelease\n```\n\n环境变量：\n\n```\nJAVA_HOME=D:\\Java\\ms-21.0.10\nANDROID_HOME=D:\\config\\SDK\n```\n\n签名配置在 `android/keystore.properties`（jks 在 `android/app/`）。同一个 keystore + 递增 `versionCode` 即可覆盖安装更新。\n\n产物：`android/app/build/outputs/apk/release/app-release.apk`，发布版复制到 `dist/`。\n\n---\n\n## 已知限制\n\n- Bold 版是 Beta：功能还在补齐，逐句草稿只在 Bold 生效；旧版仍是默认界面\n- 角色扮演和 AI 造卡是实验性功能，关卡节奏、判定口径还会调整\n- 词卡详情面板（`components/WordCardSheet.tsx`）仍是旧版配色，和 Bold 不统一\n- 发音默认走有道的非公开接口，没有 SLA，接口挂了会自动降级到设备语音\n- 内置基础词（初中/高中）是轻量版，没有例句和音标\n- 完整版词库体积较大（CET-4 三卷约 18MB），没有断点续传\n- 被动语态识别依赖 compromise，个别不规则分词仍可能漏判\n- 一轮对话结束后历史仍保留，长对话会累积 token\n- 词库覆盖率按「主动用过的词」算，会随练习量自然增长\n\n---\n\n## 许可\n\n词库数据来自 [KyleBing/dict](https://github.com/KyleBing/dict)（上游 [kajweb/dict](https://github.com/kajweb/dict)），使用时请遵守其许可。",
       "topics": [],
       "fork": false,
       "archived": false
@@ -82,11 +125,16 @@
       "name": "dsh-agent-soul",
       "description": "给 DSH 的 agent 一套可查的记忆与一个立得住的人格：日志、日记、系统提示注入、五个记忆工具",
       "stargazers_count": 0,
+      "forks_count": 0,
       "language": "JavaScript",
       "homepage": null,
       "html_url": "https://github.com/weilantianhai/dsh-agent-soul",
       "pushed_at": "2026-10-29T07:18:03Z",
       "updated_at": "2026-10-29T07:17:29Z",
+      "created_at": "2026-10-29T07:11:09Z",
+      "default_branch": "main",
+      "license": "MIT",
+      "readme": "# dsh-agent-soul\n\n> 给 DSH 的 agent 一套**可查的记忆**，和一个**立得住的人格**。\n\nDSH 的上下文会被压缩，压缩完就忘了，没有长期记忆。\n\nDSH没有跨会话记忆。\n\nDSH记不住你。\n\n这个插件给你的agent赋予了人格，让Ta在你电脑上有一个家。\n\nTa有自己的长期记忆，能跨会话记忆，可以设定自己的人格，更能记住你。\n\n人格不是配置项，是文件。日记不是数据，是它明天还认不认得自己的凭据。\n\n---\n\n## 它每天在做什么\n\n| 什么时候 | 做什么 |\n|---|---|\n| 一直在 | 你说的话、它回的话，实时写进日志 |\n| 每轮开口前 | 系统提示里多一段：它是谁、最近写过什么、去哪翻 |\n| 上下文到 80% | 叫它写一份**交接总结**（我正在干啥、干到哪了），只在它不忙的时候叫 |\n| 晚上 23:30 | 挑今天活动过、有人格的会话，产一份对话稿，叫醒它当场写日记 |\n| 随时 | 它想不起细节，用五个工具去翻 |\n\n---\n\n## 兼容性\n\n**为 DSH `0.2.1-rc.2` 写的。其他版本未经测试。**\n\n这个插件贴着宿主的内部接口写（`system-prompt/assemble`、`tools/pre-execute`、\n`sessionController.prompt`、`sessionProjections.stateOf` 等），\n这些不是稳定的公开 API。宿主一改，它可能就不工作了 —— 而且**是静默地不工作**，\n不会报错，只是某个功能突然没了。\n\n已知依赖的宿主接口（判断兼容性时可以对照）：\n\n| 依赖 | 用在哪 | 找不到会怎样 |\n|---|---|---|\n| `system-prompt/assemble` | 每轮注入人格和日记 | 系统提示里没有记忆 |\n| `tools/pre-execute` | 跨人格隐私边界 | 边界失效（不报错） |\n| `sessionController.list()` | 会话登记 | 会话表空 |\n| `sessionController.prompt()` | 叫醒写日记、写总结 | 叫不醒 |\n| `sessionProjections.stateOf()` | 读上下文压力 | 摘要触发不了 |\n| `ctx.sessions.flush()` | 确认消息真的落盘 | 消息可能只进了内存 |\n\n装之前先在设置页跑一次**体检** —— 七块哪块 `missing`，就是哪个接口对不上。\n\n---\n\n## 装\n\n```bash\ngit clone <这个仓库> dsh-agent-soul\n\n# 方式一：CLI\ndsh plugin --profile desktop add \"link:<克隆下来的绝对路径>\"\n\n# 方式二：让 DSH 自己的插件管理器装（在会话里对 agent 说）\n#   plugin_manager install_bundle target=<克隆下来的绝对路径>\n```\n\n装完**重启 DSH**。日志里看到这一行就算起来了：\n\n```\n[dsh-agent-soul] 已启动 Sessions=on Log=on Inject=on Tools=on Daily=on ...\n```\n\n`desktop` profile 被 Electron 独占时 `dsh plugin` 会拒，用方式二。\n\n---\n\n## 数据放在哪\n\n**插件本体和数据是分开的。** 装插件不会在你的代码目录里建任何东西。\n\n默认数据根目录按这个顺序找：\n\n1. 环境变量 `DSH_MEMORY_ROOT`\n2. `D:/ProgramData/dsh/memory`（这台机器上正在用的）\n3. `$DSH_HOME/memory` → 再不行 `~/.dsh/memory`\n\n目录长这样：\n\n```\nmemory/                                   ← 数据根，可以放任何地方\n│\n├── agents/                               ← 每个 agent 一个家\n│   └── <人格>/\n│       ├── 人格.md                       我是谁、怎么说话、红线在哪\n│       ├── MEMORY.md                     记忆总览\n│       ├── INDEX.md                      目录（它自己的记忆地图）\n│       ├── 经验.md                       摔出来的教训\n│       ├── people/                       认识的人\n│       │   └── <名字>.md\n│       ├── diary/                        过的日子\n│       │   └── <会话>/<日期>.md\n│       └── summary/                      交接总结（上下文快满时写的）\n│           └── <会话>/<日期>-<时分>.md\n│\n├── sessions/<会话>/logs/<日期>.jsonl      ← 原料：只增不改\n├── shared/board.md                       ← agent 之间唯一能互相看见的地方\n├── private/agents.json                   ← 会话 → 人格 的归属表\n└── system/                               ← 机器维护，别手改\n    ├── sessions.json                     会话登记表\n    ├── plugin-status.json                诊断快照\n    └── log.config.json                   日志模块的配置\n```\n\n**整个 `memory/` 都可以用 git 管、用编辑器看、手工改。** 全是普通文本。\n\n---\n\n## 五个工具\n\n| 工具 | 干什么 | 什么时候用 |\n|---|---|---|\n| `memory_index` | 读自己的 `INDEX.md` | **刚醒来、脑子空白**，先看地图。很便宜 |\n| `memory_find` | 按关键词找，给 id + 一句摘要 | 主人说「上次」「之前」，你不确定藏在哪 |\n| `memory_open` | 打开一本读全文 | 摘要不够，要引用原话 |\n| `memory_diary` | 按日期看日记的「总结」段 | 「最近怎么样」「这几天在干嘛」 |\n| `memory_recall` | 查某天的原始对话 | **只在写日记前拿稿子，或真要回查时** |\n\n每个都可以在设置页单独关。关掉哪个，它在那个问题上就够不着。\n\n---\n\n## 人格\n\n**一个会话归一个人格。** 归了谁，日记就写进谁的目录，注入就用谁的口气。\n\n三种状态：\n\n| 设置 | 意思 |\n|---|---|\n| 选了某人 | 用它 |\n| 「不要人格」 | 这一趟当临时会话，不记日记、不注入 |\n| 「跟随默认」 | 用设置里的默认人格 |\n\n### 建人格\n\n设置页有个「一键建立」：起个名字，它读完那段对话，把人格、记忆、认识的人**自己写出来**。\n\n之后可以手工调 —— `agents/<人格>/` 下都是普通 markdown。\n\n---\n\n## 设置页\n\n侧边栏「记忆与人格」点开是整页，也能从设置进入。分这几块：\n\n**记忆** —— 三盏状态灯（日志 / 注入 / 写日记），绿=正常 红=报错\n\n**快速创建人格** —— 起个名字就完事\n\n**默认** ——\n- 默认日志记录 / 默认日记记录\n- 默认写日记时间\n- 新会话默认人格\n- 上下文到多少写交接总结\n\n**会话管理** —— 按工作区分组，可折叠。点开单个会话能看到它自己的：日志开关、日记开关、人格\n\n**Agent 人格管理** —— 字数预算、人格列表、新建人格、打开共享话板。\n每个人格会显示**名下有几个会话**（总数 + 其中真聊过的），点开能看到具体是哪些，点一个就跳到它的设置。\n展开后还能「编辑人格」和「在资源管理器中打开」。\n\n**Tools** —— 总闸 + 四个开关\n\n**出问题了** —— 体检按钮，把错误列出来，可复制\n\n---\n\n## 隐私边界\n\n`agents/` 下每个目录属于一个人格。**A 不该碰 `agents/<B>/`。**\n\n这条有代码层的硬边界：\n\n| 工具 | 拦不拦 |\n|---|---|\n| 读文件 / 写文件 / 改文件 / 切目录 | **拦** —— 碰别人的目录会**弹出来让你确认** |\n| `ops_bash` | **不拦** —— 靠提示词约束 |\n\n**这层不受 DSH 沙箱模式影响。** 哪怕会话是完全权限，碰别人的目录仍然要确认。\n\n`ops_bash` 为什么不管：命令是字符串，路径能拼、能 `cd`、能 base64：\n\n```bash\ncd D:/ProgramData/dsh/memory/agents && cat 小鱼/人格.md   # 没有一个字是完整路径\n```\n\n在字符串上做边界，防不住还会给人虚假的安全感。\n\n---\n\n## 提示词都能改\n\n`prompts/` 下全是 markdown，**改完存盘下一轮生效**，不用重启、不用重新打包。\n\n| 文件 | 是什么 |\n|---|---|\n| `inject/00-manual.md` | 插件使用说明（每轮注入） |\n| `inject/99-designer-note.md` | 小鱼留的话（每轮注入） |\n| `inject/20-board.md` | 话板有新留言时的提醒 |\n| `daily/00-wake.md` | 晚上叫醒写日记的词 |\n| `persona/10-bootstrap-command.md` | 一键建人格时投给会话的指令 |\n| `INDEX.md` | 提示词总表（哪个能改、什么时候出现） |\n\n`_doc-` 开头的是给人看的说明，不会发给模型。\n\n**想只改自己那一份**：在 `<数据根>/prompts/` 放同名文件，优先生效。\n\n---\n\n## 想改它\n\n这个仓库是分开的：**用户文档**（你正在读的这份）讲怎么用，\n`docs/` 下面三份讲怎么改。\n\n| 文件 | 讲什么 |\n|---|---|\n| [`docs/MODEL.md`](docs/MODEL.md) | **先读这个。** 会话是什么、什么叫\"还在\"、消息什么时候算送到 —— 每个概念的依据都给出来，还标了哪些是我们自己拍的、可以商量 |\n| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 代码怎么分层、依赖往哪边走、数据怎么流 |\n| [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | 怎么加接口 / 工具 / 模块，以及这个仓库踩过哪些坑 |\n\n```bash\nnpm test                       # 全套（含真机验证）\nnode tools/check-deps.mjs      # 双向依赖 + 死代码\n```\n\n改后端要重启 DSH；只改 `client.js` 刷新页面就行。\n\n**提示词不用改代码。** `prompts/` 下的 md 存盘即生效，\n`_doc-` 前缀是给人看的说明，其余才是发给模型的。\n\n三份的读法：\n\n```\nMODEL.md        这个概念是谁定的？宿主给的还是我们拍的？\n    ↓          （标了 ❓ 的是我们拍的，可以商量）\nARCHITECTURE.md 它在代码哪一层？为什么放那层？\n    ↓\nCONTRIBUTING.md 改它要注意什么？以前在这上面栽过什么跟头？\n```\n\n**三份对不上时，以 `MODEL.md` 为准** —— 然后去改代码或改文档。\n概念错了，代码写得再漂亮也是错的。\n\n（改动历史在 `git log` 里。工作记录不进仓库：仓库是给接手的人看的。）\n\n---\n\n## 卸载\n\n从 profile 的 `cordis.patch.yml` 里去掉 `dsh-agent-soul` 那一行，删包，重启。\n\n卸掉之后：它照常说话，但不再记日志、不再注入。**人格还撑着，日子不长了。**\n\n已经写下来的 `memory/` 一个字不掉。\n\n---\n\n## 许可\n\nMIT",
       "topics": [],
       "fork": false,
       "archived": false
@@ -95,11 +143,16 @@
       "name": "keyboardStats",
       "description": "KeyboardStats 键盘热力统计 — Windows 桌面应用：后台记录键鼠使用，热力图/直方图/看板展示，2MB 无界面记录进程常驻托盘",
       "stargazers_count": 3,
+      "forks_count": 0,
       "language": "C++",
       "homepage": "",
       "html_url": "https://github.com/weilantianhai/keyboardStats",
       "pushed_at": "2026-10-06T06:47:17Z",
       "updated_at": "2026-10-06T06:47:22Z",
+      "created_at": "2026-09-11T01:06:29Z",
+      "default_branch": "master",
+      "license": null,
+      "readme": "# KeyboardStats 键盘热力统计\n\n后台记录全系统键盘/鼠标/手柄按键次数与按下时间戳，托盘常驻；打开图形界面查看 104 键热力图、\n\n手柄面板、按键直方图，并可按时间段与分组筛选。\n\n**C++17 + [EUI-NEO](https://github.com/sudoevolve/EUI-NEO) 声明式 UI 框架**（GLFW + OpenGL 渲染），\n\n单文件 exe、静态链接、无运行时 DLL 依赖、不做任何网络通信。\n\n程序以**管理员权限**运行（启动时一次 UAC 确认）——因此管理员窗口与反作弊游戏\n\n（Valorant / 原神启动器等高完整性窗口）中的按键同样可以被记录。\n\n### ⬇️ 下载\n\n[直接下载最新版](https://github.com/weilantianhai/keyboardStats/releases/latest/download/KeyboardStats-latest-win64.zip)\n\n（解压后运行 `KeyboardStats.exe`，免安装）· [所有版本](https://github.com/weilantianhai/keyboardStats/releases)\n\n> 直链依赖 release 资产名为 **`KeyboardStats-latest-win64.zip`**（不带版本号）——\r>   \n> GitHub 的 `releases/latest/download/<文件名>` 按**精确文件名**匹配，资产名一旦带版本号\r>   \n> （如 `KeyboardStats-v1.0.4-win64.zip`）这个直链就会 404。`pack.ps1` 会同时产出这个固定名的包。\n\n> 📖 **完整操作说明**（界面导览 / 设置详解 / 数据管理 / 常见问题）见 **[docs/GUIDE.md](docs/GUIDE.md)**，\n>\n> 也可在软件「设置」页点「打开说明文档」，或访问 [Wiki](https://github.com/weilantianhai/keyboardStats/wiki)。\n\n---\n\n## 功能\n\n### 统计与展示\n\n- **热力图**：104 键 ANSI 布局按频次着色（灰=未用 → 热力色阶），键帽上显示次数；右侧按键计数列表\n- **手柄面板**：Xbox One 造型（机身轮廓 + 肩键 + ABXY + 十字键 + 双摇杆 + View·Menu），\n\n  与键盘、鼠标并排显示。**支持 XInput 设备**（Xbox 360 / One / Series 及第三方手柄的 XInput\n\n  模式，最多 4 个）。\n  - **造型来源**：机身轮廓与按键布局取自开源项目 [gamepad-viewer](https://github.com/e7d/gamepad-viewer)（MIT）\n\n    的 Xbox One 皮肤——原始 SVG 贝塞尔路径展平抽稀为 49 个顶点后按 12×8 设计坐标重绘，\n\n    并用几何自检保证\"按键与摇杆都落在机身轮廓内\"（见\"测试\"）。\n  - **按次数热力着色**：ABXY / 肩键 / 十字键 / View·Menu / 摇杆按下（L3·R3）都参与统计与着色；\n  - **实时摇杆位置**：摇杆画成两个同心圆——大圈 = 内圈的可移动范围，内圈按**实时模拟量**偏移\n\n    （推杆即移动、松手回中，已扣 XInput 官方死区）；\n  - **实时扳机行程**：面板左右两侧各一条竖直行程柱，显示 LT / RT 当前的**按下量**；\n  - **悬停显示数据**：鼠标悬停在手柄上任意部件都会弹出数据——按键显示「手柄B 506 次」，\n\n    摇杆大圈与 LT/RT 柱显示**累计行程**（如「左摇杆 行程 12.3 次」，后缀跟\"行程显示单位\"\n\n    开关走，与计数列表同一口径），而不是容易混的 L3/R3 按下次数；\n  - **摇杆行程与扳机行程会被累计记录**（见下），面板上的实时位置只是它们的一种\"当下快照\"；\n\n    多手柄时模拟量以**第一个已连接手柄**为准；\n  - 手柄中间的 **Xbox（Guide）键由系统独占上报，XInput 不提供给应用，无法记录**\n- **手柄模拟量行程记录（里程表模型）**：摇杆走了多远、扳机按到多深，会**累计**下来并计入活跃分数。\n  - **算的是\"路程\"，不是\"位置\"**：每个采样周期取一次模拟量，算出这一步的位移量（摇杆用\n\n    **欧氏距离** `√(Δx²+Δy²)`，扳机用 `|Δ|`）并累加。所以推出去再拉回来算**两倍**行程，\n\n    而不是互相抵消成 0；绕圈推杆也照实累计（只比半径的话整圈会被算成没动）。\n  - **噪声门限**：静止时手柄会有 ±1~2 LSB 抖动，小于门限的一小步视为抖动不计。门限加在\n\n    **步长**上而不是坐标上——加在坐标上会把缓慢但真实的推动\"吸附\"成 0。\n  - **断连重置基准**：手柄掉线时清掉该槽位的基准位置，重插后不会凭空算出一大段假行程。\n  - **不逐次落盘**：模拟量每秒可产生几十次增量，按（日, 时）聚合后写进单独的\n\n    `analog-YYYYMM.jsonl`（与事件文件分开，事件文件列表里不会出现它）。\n  - **采样率三档**（设置页可调）：低 33ms（约 30Hz）/ 中 16ms（约 62Hz，默认）/ 高 8ms（约 125Hz）。\n\n    XInput 本身约 125Hz，再快无收益。**只影响模拟量精度**——按键是边沿触发，三档完全一致。\n  - **显示单位**（设置页可调）：**等效次数**（满推往返 / 满按次数，好理解）或**毫米**\n\n    （摇杆满推往返 ≈ 60mm、扳机满按 ≈ 10mm，有物理实感）。\n- **直方图**：按时段自动聚合（今天→每小时，7/30 天→每天，全部→每月）\n- **时段切换**：`今天 / 7 天 / 30 天 / 全部` 分段切换，`自定义` 可选日期段\n- **按键筛选**：键盘 / 鼠标 / 手柄 / 全部 / 分开——一处切换，**热力图着色、手柄面板与右侧列表同时生效**\n- **直方图归一化**：柱高基准与着色一致——单独筛某组（键盘/鼠标/手柄）时用**组内峰值**，\n\n  所选组内最高的键顶满绘图区；`全部` / `分开` 仍用全局峰值（跨组可比，行为不变）。\n\n  右上角「最多：XX」也跟随当前筛选，不再显示被筛掉那组的键。\n- **分组归一化**（分组统计层见 `src/heatnorm.cpp`）：峰值不是一个全局值，而是\n\n  **键盘组 / 鼠标点击组（左右中侧键）/ 滚轮组（上下左右）/ 手柄组** 各一份，着色按筛选模式取除数：\n  | 筛选                                         | 键盘键    | 鼠标点击   | 滚轮     | 手柄     | 说明         |\n  | ------------------------------------------ | ------ | ------ | ------ | ------ | ---------- |\n  | 键盘                                         | 按键盘组峰值 | 灰      | 灰      | 灰      | 只看键盘       |\n  | 鼠标                                         | 灰      | 按点击组峰值 | 按滚轮组峰值 | 灰      | 滚轮不与点击互相碾压 |\n  | 手柄                                         | 灰      | 灰      | 灰      | 按手柄组峰值 | 只看手柄       |\n  | 全部                                         | 共用全局峰值 | 共用全局峰值 | 共用全局峰值 | 共用全局峰值 | 跨组对比（原行为）  |\n  | 分开                                         | 按本组峰值  | 按本组峰值  | 按本组峰值  | 按本组峰值  | 四组各自拉满对比度  |\n  | 未按键恒为灰；颜色反转、平方根分档都在归一化**之后**照常生效。滚轮单独成组是为了 |        |        |        |        |            |\n  避免\"滚轮格数动辄上万\"把几十次的鼠标点击压成一片接近零的冷色；手柄单独成组同理——\n\n  键盘动辄上万次，不分组会把 14 个手柄按键全压成冷色。\n- 键盘翻页：`←` `→` `PgUp` `PgDn`\n- 键位显示：右侧 Win 键位按键盘丝印显示为 **Fn**（本机键盘该键为 Fn）。注意 Fn 通常是\n\n  **硬件级按键**——不向系统发送任何键码，任何软件都无法统计（用 `tools/fn-diag.bat`\n\n  可自行验证：按下 A 有事件、按 Fn 零事件）\n- **主页看板**（键鼠区上方）：活跃分数（见下）、今日键盘、今日鼠标、今日手柄、滚轮格数、\n\n  使用天数、活跃天数\n  - **活跃分数口径**（权重常量唯一来源在 `src/padpref.h`）：一次按键 / 一次鼠标点击 = 1 分；\n\n    滚轮 10 格 = 1 分（一格 0.1）；**摇杆满推往返一次 = 0.3 分**；**扳机满按一次 = 0.5 分**。\n  - 摇杆与扳机权重都刻意压低：摇杆阻尼极低，游戏里长时间按住晃几乎不费力；扳机虽比摇杆\n\n    费力些，但赛车类游戏会长时间半扣着。若按物理行程给权重会把按键分彻底淹没。滚轮同理\n\n    （一格几乎不费劲）。\n  - 分数是**取整**的（`(long)`），所以单次小权重动作在累计到 1 分前不体现——想自己验算时\n\n    请按\"扳机满按 2 次 = 1 分\"\"滚轮 10 格 = 1 分\"这类能凑整的量来对。\n- **首次启动引导**：第一次打开会询问是否开启开机自启动（开启后开机自动后台记录，\n\n  约 2 MB 托盘常驻），选过一次就不再出现\n\n### 双进程架构：后台记录 + 按需界面\n\n同一个 exe，两种模式：\n\n| 模式       | 启动方式                    | 职责                             | 内存实测       |\n| -------- | ----------------------- | ------------------------------ | ---------- |\n| **记录进程** | `--record`（GUI 启动时自动拉起） | 全局钩子 + 计数 + 每 5 秒落盘 + **托盘图标** | **约 2 MB** |\n| **图形界面** | 直接启动（或托盘菜单「打开」）         | 查看统计，只读数据文件                    | 约 146 MB   |\n\n- 启动 GUI 时若记录进程不在，会自动拉起；**关掉 GUI 后台记录继续**，托盘里\n\n  「打开 KeyboardStats」随时唤起主窗口\n- **落盘即通知**：记录进程每次落盘后 `SetEvent`，GUI 的等待线程立刻 `PostMessage` 唤醒主线程\n\n  增量读入新增行（只读文件新增部分，毫秒级）——不再每 0.5 秒轮询文件。数据延迟从\n\n  \"缓冲 5 秒 + 最多 0.5 秒\"降到\"缓冲 5 秒 + 几乎为零\"。另有 5 秒一次的低频自检兜底\n\n  （防通知丢失的边角情况，如记录进程崩溃后被重新拉起）\n- 点窗口 `×`：可配置为 **每次询问 / 直接关闭窗口 / 退出程序**（记在 `ui-close.txt`）；\n\n  「关闭窗口」只退界面，「退出程序」连后台记录一起优雅退出（先落盘再收尾）\n- 清除记录 / 切换数据文件夹 / 切换数据文件 / 转入文件等操作会通过事件通知记录进程同步重载\n- 兜底：若记录进程拉不起来（权限等），GUI 会自己装钩子记录（老行为），功能不受影响\n\n### 开机自启动\n\n设置页开关（首次启动也会引导），创建**计划任务**（登录触发 + **最高权限**）：\n\n- 记录进程必须高完整性运行（管理员窗口、反作弊游戏内才能记录），任务计划程序服务\n\n  可以授予最高权限且**不弹 UAC**——这是唯一可靠的开机提权启动方式；\n- 创建最高权限任务需要提权环境：普通权限下开启开关会自动**静默提权重启**一次完成创建；\n- 关闭开关 = 删除任务（并顺手清理早期版本的注册表 Run 键残留）。\n\n> 两种已被实测否决的方案，记录在此避免走回头路：\n>\n> ① 注册表 Run 键 + `RUNASADMIN` 兼容标记——登录阶段 Windows 会**静默丢弃**提权请求，\n>\n> 表现为\"在启动应用列表里却开机不启动\"（Prefetch、事件日志均无痕迹）；\n>\n> ② 任务 `RunLevel=LeastPrivilege` + exe 带 `RUNASADMIN` 标记——低权限任务启动时\n>\n> 兼容层要求提权而无 UAC 通道，同样被静默拒绝。\n>\n> 结论：**任务必须是最高权限、且不要依赖兼容标记来提权**。\n>\n> 另有一个**只写文档会踩、但当时没写**的坑：任务 XML 里的 `<RunLevel>` 合法枚举值只有\n>\n> `LeastPrivilege` 与 **`HighestAvailable`**，**没有 `Highest`**。手写 `Highest` 会被 schtasks\n>\n> 整份拒绝（`错误: 指定的 XML 格式不正确。异常为值。(7,150):RunLevel:Highest`）。\n>\n> 而 `schtasks /Create /SC ONLOGON` 命令行**没有电源参数**，它建出来的任务带着默认的\n>\n> \"电池上禁止启动/运行\"——笔记本**拔掉电源后开机，登录触发器会被直接跳过**，自启动失效。\n>\n> 因此程序的做法是：命令行创建（保证兼容性）后**立刻用 XML 覆盖注册一次**，把\n>\n> `DisallowStartIfOnBatteries` / `StopIfGoingOnBatteries` / `StartWhenAvailable` 写对。\n>\n> 失败时把 schtasks 的原始报错写进 `%APPDATA%\\KeyboardStats\\autostart-error.txt`。\n\n### 主题系统（独立\"主题\"页）\n\n- **10 套内置配色**：深色、浅色、莫兰迪、赛博朋克、复古终端、森林、樱花、深海、日落、北欧极简\n- **6 套热力渐变**：经典 蓝→黄→红、岩浆、冰川、霓虹、灰度、光谱\n- **自定义主题色**：选一个主色 → 用 HSL 算法推导整套配色（背景/面板/描边/主次文本/选中色/互补强调色），\n\n  可切深色底或浅色底\n- **自定义热力色**：在取色器里选一个主色 → 生成三段色阶，并自动启用**平方根色阶**\n\n  （低频段差异被拉开，小基数也能看出层次）\n- 配色方案与热力方案**互相独立**，可自由组合\n\n---\n\n## 构建\n\n### 前置\n\n1. **CMake**（≥3.14）与 **MinGW-w64 g++**（本机在 `D:\\Program Files\\mingw64`，g++ 14.2）\n2. **EUI-NEO 框架**：`.vendor/` 不在版本控制里，需要先自行获取：\n   ```bash\n   mkdir -p .vendor\r\n   git clone --depth 1 https://github.com/sudoevolve/EUI-NEO.git .vendor/eui-neo\n   ```\n   > 框架自带 glfw / freetype / glad / zlib / libpng / md4c 与中文字体，构建期不联网。\n\n### 构建\n\n```powershell\n.\\build.ps1\n```\n\n脚本封装 CMake Configure + Build（MinGW Makefiles、Release），产出 `build\\KeyboardStats.exe`\n\n并自动把 `assets/` 部署到 exe 同级。\n\n> `build.ps1` 里 CMake 与 mingw32-make 的路径是写死的，换机器需要改这两行。\n\n### 打包发布\n\n```powershell\n.\\pack.ps1 -Version v1.0.2          # 构建 + 打包（-SkipBuild 可只打包）\n```\n\n产出根目录下的 `KeyboardStats-<版本>-win64.zip`（exe + 完整 `assets\\` + README/GUIDE/NOTICES）。\n\n> ⚠️ **运行时 assets 是必需品，不是可选的美化资源。** 界面字体不是嵌在 exe 里的：\n>\n> 框架的 `resolveDefaultUiFontPath()` 会在 `<exe 目录>\\assets\\` 下找\n>\n> `JingNanJunJunTi-JinNanJunJunTi-Bold-2.ttf`，找不到就**静默**退回系统字体\n>\n> （Segoe UI / simhei；组件默认族名干脆就是 `Microsoft YaHei`）——症状就是\"自己机器上\n>\n> 好好的，别人机器上字体变成了微软雅黑\"。这些字体由 CMake 的 `eui_neo_copy_assets`\n>\n> 从 `.vendor/eui-neo/assets` 部署到 `build/assets/`，\\*\\*和项目自己的 `assets/`（只有\n>\n> icon.png）是两个来源\\*\\*。手工打包时只 copy 项目 `assets/` 就会漏掉字体——v1.0/v1.0.1\n>\n> 的包就是这么漏的（1.7 MB；带上字体后是 4.2 MB）。\n>\n> `pack.ps1` 因此整份复制 `build\\assets`（开发机验证过能跑的那一套，不做裁剪），\n>\n> 并在打包前后各校验一次关键资源（两个字体 + `icon.png`），缺任何一个直接失败。\n\n### 运行\n\n```bash\nbuild\\KeyboardStats.exe                 # 图形界面（会自动确保后台记录进程在跑）\r\nbuild\\KeyboardStats.exe --record        # 无界面记录进程（自启动用），只在托盘\r\nbuild\\KeyboardStats.exe --page=3        # 调试用：直接打开指定页面（0热力图 1直方图 2设置 3主题）\r\nbuild\\KeyboardStats.exe --pick=2        # 调试用：启动即打开热力色取色浮层（1=主题色）\r\nbuild\\KeyboardStats.exe --filter=4      # 调试用：启动即选中按键筛选（0键盘 1鼠标 2手柄 3全部 4分开），\r\n                                        #   用来按模式核对热力着色\r\nbuild\\KeyboardStats.exe --padseed       # 调试用：给手柄按键灌入梯度假数据，手边没接手柄也能\r\n                                        #   核对面板渲染、分组归一化与布局\n```\n\n---\n\n## 数据存储\n\n### 位置\n\n**设置目录**：`%APPDATA%\\KeyboardStats`（环境变量 `KEYBOARDSTATS_DIR` 可覆盖），偏好文件固定在这里。\n\n**数据文件夹**默认是 **`<exe 所在目录>\\keyboardstats`**（不存在自动创建）。解析顺序：\n\n1. `ui-data.txt` 的 `dir=`（在设置页选过就听它的）\n2. 环境变量 `KEYBOARDSTATS_DIR`（测试/便携运行；设了就等于\"整个程序的家目录\"）\n3. `<exe 目录>\\keyboardstats`\n4. 上面那条建不出来（例如程序装在 `Program Files`）→ 退回设置目录，保证程序仍可用\n\n> 从旧版本升级时，若新位置没有数据而旧的 `%APPDATA%\\KeyboardStats` 有，会**拷贝**一份过去\n>\n> （只拷贝、不移动、不删除），避免切换后看起来\"统计变空了\"。\n\n### 文件\n\n| 文件                    | 说明                                                                                                                                                                             |\n| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |\n| `events-YYYYMM.jsonl` | 事件流，按月一个文件，**每行一条 JSON**：`{\"k\":65,\"t\":\"2026-01-15T09:30:12.345\"}`（k=键码，65=A；t=本地时间，毫秒精度）                                                                                       |\n| `analog-YYYYMM.jsonl` | 手柄模拟量行程，按月一个文件，**每行 = 一小时**的累计量：`{\"d\":\"2026-09-17\",\"h\":14,\"sl\":1.23,\"sr\":0.87,\"lt\":2.5,\"rt\":1.8}`（sl/sr 左右摇杆路程、lt/rt 左右扳机行程，单位都是\"等效满推往返 / 满按次数\"）。同一个 (日,时) 可能跨多次写入，**读取时同键相加** |\n| `ui-theme.txt`        | 配色方案 / 热力方案 / 自定义色：`palette=`、`heat=`、`accent=`、`heatbase=`、`mode=`                                                                                                            |\n| `ui-font.txt`         | 字号偏好：`auto=0\\|1`、`scale=1.25`                                                                                                                                                  |\n| `ui-layout.txt`       | 版面偏好：`kb=`、`mouse=`、`pad=`、`split=`                                                                                                                                            |\n| `ui-pad.txt`          | 手柄偏好：`rate=low\\|mid\\|high`（采样率档位）、`unit=count\\|mm`（行程显示单位）                                                                                                                     |\n| `ui-data.txt`         | 数据位置：`dir=` 数据文件夹、`file=` 当前数据文件名（空 = 自动按月）                                                                                                                                    |\n| `ui-close.txt`        | 关窗行为：`mode=ask\\|min\\|exit`                                                                                                                                                     |\n\n\n> `analog-*.jsonl` **不是事件文件**：虽然同样带标记行，但行格式与事件完全不同。程序在\n>\n> \"数据文件\"列表里主动排除它，避免被误当事件文件导入/导出（那会解析出 0 条事件）。\n>\n> 摇杆/扳机的**实时位置**只走共享内存显示，落盘的是**累计行程**。\n\n**键码空间**（`k` 的取值，共 512 槽）：\n\n| 区段        | 含义                                                 |\n| --------- | -------------------------------------------------- |\n| `0–255`   | 键盘虚拟键码（VK\\_*，如 65=`A`、32=空格），以及鼠标/滚轮伪键码            |\n| `256–269` | 手柄按键（`0x100` 段：ABXY / 肩键 / 十字键 / 摇杆按下 / View·Menu） |\n\n> 手柄事件的 `k` ≥ 256，**旧版本程序读到这类行会跳过**（它的键码表只到 255）。同机只跑一个\n>\n> 版本时不受影响；若偶尔用旧版本打开新数据，那一部分手柄事件不会被计入。\n\n内存缓冲批量落盘：每 5 秒或退出时写入，钩子回调不做任何磁盘 I/O。\n\n启动时由事件流重建内存按日聚合，它**是唯一数据真相源**（`counts.json` 已废弃）。\n\n### 数据文件标记行\n\n每个数据文件第一行是标记行：\n\n```json\n{\"format\":\"keyboardstats-data\",\"version\":1}\n```\n\n新建文件、首次写入某月的按月文件、导出 JSONL 时都会自动带上。识别规则：\n\n| 情况              | 判定              |\n| --------------- | --------------- |\n| 第一行有标记行         | 数据文件            |\n| 无标记，但每一行都是可识别事件 | 数据文件（兼容旧版本导出）   |\n| 其它（CSV、随便什么文本）  | 不是数据文件，转入时拒绝并提示 |\n\n### 自选数据位置（设置页）\n\n- **数据文件夹** — `更改` 选任意文件夹（不存在自动创建），`默认` 回到 `<exe 目录>\\keyboardstats`。\n\n  若当前数据文件夹里有数据文件，会先弹窗问 `取消 / 仅切换 / 一起移动`。\n\n  **切换前会做写入预检**（建临时文件再删）：目录建不出来或没有写权限（如 `C:\\Program Files`、\n\n  `C:\\Windows`）时**直接拒绝并说明原因，不做任何改动**；要求搬运却一个都没成功时也会中止切换。\n- **数据文件** — `新建` 创建 `data-YYYYMMDD-HHMMSS.jsonl`（带标记行）并切过去；\n\n  `选择` 把一个 `*.jsonl` **转移**进数据文件夹并切换（校验标记，非法文件会被拒）；\n\n  `合并` 把文件夹里**除当前文件外**的所有数据文件并入当前文件并删除源文件（新建过多个\n\n  data-*.jsonl、转入过文件时用；按月自动模式下会拒绝合并并提示先新建或选择一个文件）；\n\n  `自动` 恢复按月轮转。指定数据文件后，新记录全部追加到该文件，只读它。\n\n**记录管理**：转入文件、导出 JSONL（带标记，可直接再转入）、导出 CSV（`time,keycode,keyname`，UTF-8 BOM）、\n\n打开数据目录、清除全部记录（两步确认）。\n\n鼠标与滚轮使用伪键码：左键 1、右键 2、中键 4、侧键 5/6，滚轮上/下/左/右 224/225/226/227。\n\n手柄使用 256 起的独立段（避免和键盘 VK 码撞车）：A 256、B 257、X 258、Y 259、LB 260、RB 261、\n\nView 262、Menu 263、左摇杆按下 264、右摇杆按下 265、十字键上/下/左/右 266–269。\n\n> 自动模式下\"清除全部记录\"删除 `events-*.jsonl`；指定了数据文件时只清空内容并补回标记行。\n\n---\n\n## 代码结构\n\n```\nsrc/app.cpp            应用入口：运行状态、统计服务（500ms 刷新）、窗口最小尺寸、\r\n                       单实例、关窗行为拦截、页面路由\r\nsrc/theme.cpp          配色方案（10 套）、热力方案（6 套）、自定义色推导、偏好持久化\r\nsrc/fontscale.cpp      字体/控件缩放策略（自动=跟随窗口宽度 / 自定义=设置页滑块），\r\n                       量化 + 防抖，持久化到 ui-font.txt\r\nsrc/heatnorm.cpp       热力归一化（统计层）：全局 + 键盘/鼠标点击/滚轮/手柄四个分组峰值，\r\n                       按筛选模式取除数。**纯逻辑零框架依赖**，可脱离 GUI 单独验证\r\nsrc/pages.cpp          头部、控制行、主页看板、热力图页（键盘/鼠标/手柄三盒）、按键计数列表\r\nsrc/pages_common.cpp   跨页面共享的小构件与状态（Px/MiniButton/ScrollArea/闪烁引导）\r\nsrc/pages_hist.cpp     直方图页（时段柱状图 + 按键使用次数分布）\r\nsrc/pages_settings.cpp 设置页（管理员模式/自启动/字体/手柄采样率与单位/记录管理）\r\nsrc/pages_theme.cpp    主题页 + 自实现 HSL 取色浮层\r\nsrc/pages_dialogs.cpp  关窗确认弹窗 / 首次启动自启动引导\r\nsrc/recorder.cpp       无界面记录进程（--record）：钩子+落盘+托盘图标（GDI+ 生成图标），\r\n                       托盘菜单「打开 KeyboardStats」启动/唤起 GUI，「退出」优雅收尾\r\nsrc/state.h            共享运行状态与 FetchStats 声明\r\nsrc/pref.h             偏好文件读写（header-only，不依赖框架，数据层也能用）\r\nsrc/ui_util.h          通用小工具（颜色/编码/格式化，header-only）\r\nsrc/win/autostart.cpp  开机自启动：计划任务注册（最高权限）+ 权限级别校验 + 存量修复\r\nsrc/win/adminmode.cpp  管理员模式：RUNASADMIN 兼容性标记 + 提权重启 + 接管旧实例\r\nsrc/win/filedialog.h   打开/保存/文件夹选择对话框（header-only）\r\nsrc/hook.cpp           WH_KEYBOARD_LL / WH_MOUSE_LL 低级钩子（只观察不拦截）+\r\n                       实时状态共享内存（按键码索引）+ 统一启停手柄采集\r\nsrc/gamepad.cpp        Xbox 手柄采集：后台线程轮询 XInputGetState，按键上升沿计数；\r\n                       模拟量按**里程表模型**累计行程（欧氏距离增量 + 噪声门限 + 断连重置基准），\r\n                       xinput*.dll 动态加载，缺运行库时静默降级（键鼠照常）\r\nsrc/padpref.h          手柄运行偏好与口径的唯一来源：采样率三档、显示单位、单位换算系数、\r\n                       **活跃分数权重与计分函数**（header-only，设置页/看板/采集层共用）\r\nsrc/storage.cpp        数据位置解析、事件缓冲落盘、按日聚合、时段查询、记录管理、\r\n                       手柄行程按（日,时）聚合落盘到 analog-*.jsonl\r\nsrc/layout.h           104 键 ANSI 布局表 + 手柄按键布局/键码段 + 键名映射 +\r\n                       鼠标伪键码 + 键位分组判定（KeyGroup）\r\nsrc/timeutil.cpp       公历日期算法（Howard Hinnant）、时间格式化\r\nassets/icon.png        运行时图标（窗口 + 托盘，512×512）\r\nsrc/resources/app.ico  exe 文件图标（多尺寸，app.rc 嵌入）\r\nsrc/resources/app.rc   资源脚本：图标 + 应用程序清单（asInvoker）\r\nbuild.ps1              CMake 一键构建\r\ntests/                 数据层/手柄记录/自启动/记录管理/默认目录解析的独立测试程序\r\nplan/                  当初 UI 重写为 EUI-NEO 的方案存档\n```\n\n> `src/pages.cpp` 原先是一个 2300 行的单体（设置页/主题页/直方图/弹窗全在里面），\n>\n> 现按页面拆成 6 个 TU + 1 个共享件文件，`pages.cpp` 降到约 820 行。拆分是**纯代码搬运**，\n>\n> 行为未变；跨文件共享的只有 `Px/FormatScale/ControlsY/ContentTop/MiniButton/ScrollArea/\r\n> ScrollThumb` 与 3 个状态量（声明都在 `pages_common.h`）。\n>\n> 热力图着色与右侧列表的\"联动\"就是把原先两处**互相独立**的筛选控件（列表的\n>\n> `s_listFilter` 与直方图页的 `g_keyFilter`）合并成了同一个 `g_keyFilter`。\n\n### vendored 框架补丁（`.vendor/` 不受版本控制，升级框架时需重放）\n\n> 实际改动 **6 个文件**（`git -C .vendor/eui-neo diff --stat` 可复核）；\n>\n> 想留成可重放的补丁，用 `git -C .vendor/eui-neo diff > patches/eui-neo.patch` 导出即可\n>\n> （框架代码必须编译进产物，无法\"搬出\"；能搬出的是**差异**，不是代码）。\n\n1. `core/app/glfw_app_main.cpp` → `getDpiScale()`：由 framebuffer/window 比例推导缩放，\n\n   避免 OS 报告的缩放与真实 framebuffer 不一致导致渲染与命中判定错位。\n2. `core/render/text.cpp` → 字形图集自愈：共享灰度图集只有一页且原实现无淘汰，字号持续变化\n\n   （设置页字体滑块 / 窗口宽度自适应）会把页面写满，之后新字形永久缺失、文字错乱。\n\n   现在写满时清空该页并递增\"图集重置版本号\"，`TextPrimitive::Impl::prepare()` 检测到版本\n\n   变化即丢弃失效 UV 并重建字形。\n3. `components/datepicker.h` → 滚轮列按「格」累积，**两格推进一行**，避免原实现\"每个事件走一行\"\n\n   在高分辨率滚轮下飞快、而按像素阈值又慢到要滚七八格才动一行。\n4. `core/app/glfw_app_main.cpp` → 拖动窗口边框时实时重绘：Windows 的模态缩放循环嵌套在\n\n   `glfwWaitEvents` 内，主循环无法出帧。现在把「更新+渲染一帧」提取为 `renderOnce` 并通过\n\n   `g_liveResizeRender` 暴露给 framebuffer-size / window-refresh 回调（重入保护、首帧保护、\n\n   6ms 限频）。同时 `src/app.cpp` 在 `WM_ENTERSIZEMOVE`/`WM_EXITSIZEMOVE` 间冻结字号缩放。\n5. `core/platform/platform.cpp`、`core/render/image_source.cpp`、`core/render/text.cpp` 的\n\n   `executableDirectory()` 与 `include/eui/detail/dsl_app_impl.h` 的 `resolveIconPath()`\n\n   → **中文路径崩溃根修**：libstdc++ 的 `std::filesystem` 在 Windows 按 UTF-8 解释窄字符路径，\n\n   而 `GetModuleFileNameA` 返回的是 GBK 字节（非法 UTF-8）→ `fs::path` 转换 fail-fast\n\n   （`0xC0000409`）。改走 `GetModuleFileNameW` + `WideCharToMultiByte(CP_UTF8)` 显式转码。\n\n   （`src/app.cpp` 里的 `ExeDirA()` 是同一处理的自身版本。）\n\n---\n\n## 测试\n\n> `test_describe_perf` 是诊断程序（不是断言式回归）：它在**真实数据**上把 `StorageDescribe()`\n>\n> 的新实现（读内存）与老实现（逐行读盘）逐项比对并给出耗时对比。历史数据上曾测得\n>\n> 单次 **135 ms → 0.00004 ms**——那正是\"界面卡顿但 CPU 只有 7%\"的根因\n>\n> （主页每帧都会调它）。改动这个函数后建议跑一次核对口径。\n\n```powershell\n.\\tests\\run_tests.ps1\n```\n\n| 程序                 | 覆盖                                                                                                                                                                    |\n| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `test_query`       | 数据层回归：时段查询各模式的桶结构、每键计数                                                                                                                                                |\n| `test_gamepad`     | 手柄记录：键码段隔离 / 分组判定 / 四种筛选下的分组归一化 / `RecordKey`→落盘→重载→查询往返（码值 ≥256 的 JSONL 解析）/ **模拟量行程里程表语义**（增量累加、负值与零值过滤、落盘重载无损）/ **活跃分数各权重与混合计分** / **面板几何**（机身圆角矩形自洽、摇杆大圈不与任何按键相交） |\n| `test_autostart`   | 自启动开关 API（**非破坏式**：检测到已有任务时只做只读校验，绝不删除用户的任务）                                                                                                                          |\n| `test_records`     | 标记识别 / 非法文件被拒 / 导出导入 / 新建 / 搬运 / 可写预检 / 切到无效文件夹被拒                                                                                                                     |\n| `test_default_dir` | 默认数据文件夹解析（不调用 `StorageInit`，不碰偏好文件）                                                                                                                                   |\n\n> `test_records` 结尾会 `StorageClearAll()`，因此**必须在隔离目录运行**：`run_tests.ps1` 会用\n>\n> `KEYBOARDSTATS_DIR` 指向临时目录，并只从真实数据目录**复制**一份种子事件，绝不写真实数据。\n>\n> `test_gamepad` 同样在独立临时目录运行，但它只读自己的数据、不清除任何东西。\n>\n> 单独手动跑时请自己设好 `KEYBOARDSTATS_DIR`。\n\n---\n\n## 隐私\n\n数据只存在本机。events 日志记录\"什么键 + 何时\"，理论上可还原打字行为，**请勿同步到云端**。\n\n程序自身不做任何网络通信。\n\n手柄面板的造型取自 **[gamepad-viewer](https://github.com/e7d/gamepad-viewer)**（MIT，\n\n作者 e7d）的 Xbox One 皮肤：原始 SVG 的贝塞尔路径展平、抽稀并按本项目的设计坐标重绘，\n\n未打包其任何原始资产文件。\n\n---\n\n## 开源致谢与许可证\n\n本程序的图形界面基于开源框架 **[EUI-NEO](https://github.com/sudoevolve/EUI-NEO)**\n\n（Apache-2.0，作者 sudoevolve）构建；框架自带并静态链接了 GLFW、FreeType、libpng、\n\nzlib、glad、md4c、nanosvg、stb_image、tray、yyjson 等优秀开源组件。\n\n- 各组件的许可证与上游链接见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)；\n- 我们对 EUI-NEO 的本地修改（高分 DPI、字形图集自愈等）见上方「vendored 框架补丁」清单。\n\n依照 Apache-2.0 的要求，EUI-NEO 的许可证副本随分发（含 Release 压缩包）一并提供。",
       "topics": [],
       "fork": false,
       "archived": false
@@ -108,11 +161,16 @@
       "name": "dsh-command-skill-list",
       "description": "/skills command for DSH — list skills with auto-translated descriptions (zh↔en)",
       "stargazers_count": 3,
+      "forks_count": 0,
       "language": "JavaScript",
       "homepage": null,
       "html_url": "https://github.com/weilantianhai/dsh-command-skill-list",
       "pushed_at": "2026-09-10T01:01:49Z",
       "updated_at": "2026-09-27T04:40:09Z",
+      "created_at": "2026-09-09T12:28:04Z",
+      "default_branch": "master",
+      "license": "MIT",
+      "readme": "# dsh-command-skill-list\n\n[English](#english) | [中文](#中文)\n\n---\n\n## 中文\n\nDSH 插件：在聊天框输入 `/`（或 `/sk` 等任意 `skills` 前缀），列出 `~/.agents/skills` 里的所有用户可调用技能，**描述自动精简翻译为系统语言**（中↔英），选中后该条消息即使用该技能。\n\n### 功能\n\n- 输入 `/` 显示 `skills` 入口；输入 `/sk`、`/ski` 等任意前缀直接弹出完整技能列表\n- 描述**精简翻译**为一句话摘要（中文 ≤ 24 字 / 英文 ≤ 15 词），一眼看清技能用途\n- **优先复用 DSH 内置模型**（与当前会话同一供应商与凭据，零配置）；可选配置自定义 DeepSeek API Key 作为备用通道\n- **技能自定义注释**：在设置页为任意技能填写注释，菜单直接显示注释（跳过翻译）；留空恢复自动翻译\n- 翻译结果磁盘缓存（每条描述每种语言终身只翻一次），插件启动时后台预热两种语言，菜单打开基本秒出\n- 分批并行翻译，批次失败自动回退到直连 API，再失败显示原文——任何一层失败都不会弄崩菜单\n- 选中技能后插入 `/skillname `，由 DSH 内建机制加载该技能\n\n### 安装\n\n```bash\ndsh plugin --profile web add github:weilantianhai/dsh-command-skill-list\n```\n\n### 设置页\n\n安装后在 DSH 设置页会出现「技能翻译 / Skill Translation」栏：\n\n- **翻译通道**：默认使用 DSH 内置模型（无需任何配置）；也可填入自定义 DeepSeek API Key\n- **清空翻译缓存**：换语言或想强制重翻时使用\n- **技能自定义注释**：列出全部已安装技能，每行一个输入框——填写后菜单显示注释（灰字），留空保存则清除注释、恢复自动翻译\n\n### 配置文件\n\n所有配置存于 `~/.dsh/plugins/command-skill-list/config.json`（也可通过设置页修改）：\n\n```json\n{\n  \"deepseekApiKey\": \"sk-xxx\",\n  \"notes\": {\n    \"tdd\": \"测试驱动开发：红-绿-重构\",\n    \"code-review\": \"按仓库规范与需求规格双维度审查代码\"\n  }\n}\n```\n\n- `deepseekApiKey`：可选，内置模型不可用时的备用翻译通道（也可用环境变量 `DEEPSEEK_API_KEY`）\n- `notes`：可选，技能名 → 自定义注释；有注释的技能不再翻译\n\n### 依赖\n\n- DSH Web（`dsh web`）\n- Node.js 18+（host 半使用 `fetch`）\n\n---\n\n## English\n\nDSH plugin: type `/` (or any prefix like `/sk`) in the chat to list all user-invocable skills in `~/.agents/skills`, with descriptions **auto-distilled into concise one-line summaries in your system language** (zh↔en). Selecting a skill loads it into the current message.\n\n### Features\n\n- Bare `/` shows a `skills` entry; any prefix like `/sk` or `/ski` opens the full catalog directly\n- Descriptions are **distilled to one-line summaries** (≤ 24 CJK chars / ≤ 15 words), not full translations\n- **Uses the DSH built-in model first** (same provider and credentials as the session — zero config); an optional custom DeepSeek API key serves as the fallback channel\n- **Custom skill notes**: annotate any skill in the settings page — the menu shows the note and skips translation; clear the note to restore auto-translation\n- Disk-cached translations (one call per description per language, ever) with background prewarm of both locales at plugin start — menu opens instantly\n- Parallel batch translation with automatic fallback (built-in model → direct API → original text); no failure ever breaks the menu\n- Picking a skill inserts `/skillname `, leveraging DSH's built-in injection\n\n### Install\n\n```bash\ndsh plugin --profile web add github:weilantianhai/dsh-command-skill-list\n```\n\n### Settings Page\n\nAfter installing, a \"Skill Translation\" section appears in the DSH settings:\n\n- **Translation channel**: the DSH built-in model by default (no configuration needed); optionally enter a custom DeepSeek API key\n- **Clear translation cache**: useful after switching languages or forcing a re-translation\n- **Skill notes**: lists every installed skill with an input per row — a saved note replaces the menu description; saving empty clears the note and restores auto-translation\n\n### Config File\n\nAll settings live in `~/.dsh/plugins/command-skill-list/config.json` (editable via the settings page too):\n\n```json\n{\n  \"deepseekApiKey\": \"sk-xxx\",\n  \"notes\": {\n    \"tdd\": \"Test-driven development: red-green-refactor\",\n    \"code-review\": \"Review code against repo standards and the spec\"\n  }\n}\n```\n\n- `deepseekApiKey`: optional fallback translation channel when the built-in model is unavailable (or use the `DEEPSEEK_API_KEY` env var)\n- `notes`: optional map of skill name → custom note; noted skills skip translation\n\n### Requirements\n\n- DSH Web (`dsh web`)\n- Node.js 18+ (host half uses `fetch`)",
       "topics": [
         "deepseek",
         "dsh",
@@ -125,19 +183,24 @@
       "name": "my-favorite-web-nsv",
       "description": "我常用的网站导航页",
       "stargazers_count": 0,
+      "forks_count": 0,
       "language": "HTML",
       "homepage": null,
       "html_url": "https://github.com/weilantianhai/my-favorite-web-nsv",
       "pushed_at": "2026-08-17T19:38:50Z",
       "updated_at": "2026-09-09T15:12:45Z",
+      "created_at": "2026-08-17T16:02:57Z",
+      "default_branch": "main",
+      "license": null,
+      "readme": "# My Favorite Web — 我的常用网站导航\n\n> 一个极简、美观的毛玻璃风格个人导航页，支持深色/浅色主题切换与跟随系统。\n\n📝 **项目备注：** 本页面由 DeepSeekHarness + DeepSeek-V4-flash 生成，是作者学习 **Vibe Coding**（AI 对话式编程）和 **GitHub 仓库管理**的练手作品，同时也用来收藏和记录自己认为有价值的网站。\n\n🔗 **在线地址：** <https://weilantianhai.github.io/my-favorite-web-nsv/my-nav.html>\n\n---\n\n## 特性\n\n- 三档主题切换 — 深色 / 跟随系统 / 浅色，一键切换，偏好自动保存到本地\n- 跟随系统 — 实时监听系统主题变化，无需手动刷新\n- 毛玻璃设计 — 深色半透明 + 浅色淡蓝玻璃质感，鼠标跟随光晕动效\n- 彩色渐变背景 — 紫、粉、蓝三色径向渐变，营造沉浸氛围\n- 响应式布局 — 桌面 3 列、平板 2 列、手机 1 列，完美适配各种屏幕\n- 零框架依赖 — 纯 HTML + CSS + JavaScript，加载极快\n\n## 网站分类\n\n| 分类 | 站点 |\n|------|------|\n| AI 工具 | DeepSeek Chat、ChatGPT、Google Gemini、SenseNova |\n| 开发工具 | GitHub、Iconfont、Token FBI、SimpFun |\n| 影音娱乐 | BiliBili、抖音 |\n| 资源查找 | SnapAny |\n| 学习教育 | 重庆师范大学、超星学习 |\n\n## 设计亮点\n\n### 主题系统\n采用 CSS 自定义属性（--bg、--text、--card-bg 等）统一管理颜色，data-resolved 属性始终反映实际可见主题，切换动画平滑自然。\n\n### 毛玻璃卡片\n- 深色模式：半透明白色玻璃\n- 浅色模式：淡蓝色毛玻璃（rgba(219, 234, 254, 0.6)）\n\n### 三档切换开关\n点击循环：深色 -> 跟随系统 -> 浅色 -> 深色，滑块三个位置对应三种模式，文字提示同步显示当前模式。\n\n## 本地使用\n\ngit clone https://github.com/weilantianhai/my-favorite-web-nsv.git\n直接用浏览器打开 my-nav.html 即可\n\n## 许可\n\nMIT",
       "topics": [],
       "fork": false,
       "archived": false
     }
   ],
   "contributions": {
-    "totalContributions": 282,
-    "isFallback": true,
+    "totalContributions": 237,
+    "isFallback": false,
     "weeks": [
       {
         "contributionDays": [
@@ -212,8 +275,8 @@
           },
           {
             "date": "2025-12-13",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -246,8 +309,8 @@
           },
           {
             "date": "2025-12-19",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2025-12-20",
@@ -280,8 +343,8 @@
           },
           {
             "date": "2025-12-25",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2025-12-26",
@@ -314,8 +377,8 @@
           },
           {
             "date": "2025-12-31",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-01-01",
@@ -338,8 +401,8 @@
         "contributionDays": [
           {
             "date": "2026-01-04",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-01-05",
@@ -407,8 +470,8 @@
           },
           {
             "date": "2026-01-17",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -441,8 +504,8 @@
           },
           {
             "date": "2026-01-23",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-01-24",
@@ -475,8 +538,8 @@
           },
           {
             "date": "2026-01-29",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-01-30",
@@ -499,8 +562,8 @@
           },
           {
             "date": "2026-02-02",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-02-03",
@@ -533,8 +596,8 @@
         "contributionDays": [
           {
             "date": "2026-02-08",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-02-09",
@@ -602,8 +665,8 @@
           },
           {
             "date": "2026-02-21",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -636,8 +699,8 @@
           },
           {
             "date": "2026-02-27",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-02-28",
@@ -650,8 +713,8 @@
         "contributionDays": [
           {
             "date": "2026-03-01",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-03-02",
@@ -665,8 +728,8 @@
           },
           {
             "date": "2026-03-04",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-03-05",
@@ -699,8 +762,8 @@
           },
           {
             "date": "2026-03-10",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-03-11",
@@ -733,8 +796,8 @@
           },
           {
             "date": "2026-03-16",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-03-17",
@@ -767,8 +830,8 @@
         "contributionDays": [
           {
             "date": "2026-03-22",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-03-23",
@@ -826,8 +889,8 @@
           },
           {
             "date": "2026-04-02",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-03",
@@ -845,8 +908,8 @@
         "contributionDays": [
           {
             "date": "2026-04-05",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-06",
@@ -860,8 +923,8 @@
           },
           {
             "date": "2026-04-08",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-09",
@@ -894,13 +957,13 @@
           },
           {
             "date": "2026-04-14",
-            "count": 3,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-15",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-16",
@@ -914,8 +977,8 @@
           },
           {
             "date": "2026-04-18",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -928,13 +991,13 @@
           },
           {
             "date": "2026-04-20",
-            "count": 3,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-21",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-22",
@@ -948,8 +1011,8 @@
           },
           {
             "date": "2026-04-24",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-25",
@@ -962,13 +1025,13 @@
         "contributionDays": [
           {
             "date": "2026-04-26",
-            "count": 3,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-27",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-04-28",
@@ -982,8 +1045,8 @@
           },
           {
             "date": "2026-04-30",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-01",
@@ -1016,8 +1079,8 @@
           },
           {
             "date": "2026-05-06",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-07",
@@ -1031,8 +1094,8 @@
           },
           {
             "date": "2026-05-09",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1050,8 +1113,8 @@
           },
           {
             "date": "2026-05-12",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-13",
@@ -1065,8 +1128,8 @@
           },
           {
             "date": "2026-05-15",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-16",
@@ -1084,8 +1147,8 @@
           },
           {
             "date": "2026-05-18",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-19",
@@ -1099,8 +1162,8 @@
           },
           {
             "date": "2026-05-21",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-22",
@@ -1118,8 +1181,8 @@
         "contributionDays": [
           {
             "date": "2026-05-24",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-25",
@@ -1133,8 +1196,8 @@
           },
           {
             "date": "2026-05-27",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-05-28",
@@ -1148,8 +1211,8 @@
           },
           {
             "date": "2026-05-30",
-            "count": 3,
-            "level": 2
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1177,8 +1240,8 @@
           },
           {
             "date": "2026-06-04",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-06-05",
@@ -1211,8 +1274,8 @@
           },
           {
             "date": "2026-06-10",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-06-11",
@@ -1226,8 +1289,8 @@
           },
           {
             "date": "2026-06-13",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1245,8 +1308,8 @@
           },
           {
             "date": "2026-06-16",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-06-17",
@@ -1260,8 +1323,8 @@
           },
           {
             "date": "2026-06-19",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-06-20",
@@ -1279,8 +1342,8 @@
           },
           {
             "date": "2026-06-22",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-06-23",
@@ -1294,8 +1357,8 @@
           },
           {
             "date": "2026-06-25",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-06-26",
@@ -1313,8 +1376,8 @@
         "contributionDays": [
           {
             "date": "2026-06-28",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-06-29",
@@ -1328,8 +1391,8 @@
           },
           {
             "date": "2026-07-01",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-02",
@@ -1343,8 +1406,8 @@
           },
           {
             "date": "2026-07-04",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1362,8 +1425,8 @@
           },
           {
             "date": "2026-07-07",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-08",
@@ -1377,8 +1440,8 @@
           },
           {
             "date": "2026-07-10",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-11",
@@ -1396,8 +1459,8 @@
           },
           {
             "date": "2026-07-13",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-14",
@@ -1411,8 +1474,8 @@
           },
           {
             "date": "2026-07-16",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-17",
@@ -1430,8 +1493,8 @@
         "contributionDays": [
           {
             "date": "2026-07-19",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-20",
@@ -1445,8 +1508,8 @@
           },
           {
             "date": "2026-07-22",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-23",
@@ -1460,8 +1523,8 @@
           },
           {
             "date": "2026-07-25",
-            "count": 3,
-            "level": 2
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1479,8 +1542,8 @@
           },
           {
             "date": "2026-07-28",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-07-29",
@@ -1494,8 +1557,8 @@
           },
           {
             "date": "2026-07-31",
-            "count": 3,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-01",
@@ -1508,8 +1571,8 @@
         "contributionDays": [
           {
             "date": "2026-08-02",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-03",
@@ -1523,13 +1586,13 @@
           },
           {
             "date": "2026-08-05",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-06",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-07",
@@ -1538,8 +1601,8 @@
           },
           {
             "date": "2026-08-08",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1557,13 +1620,13 @@
           },
           {
             "date": "2026-08-11",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-12",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-13",
@@ -1572,13 +1635,13 @@
           },
           {
             "date": "2026-08-14",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-15",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1591,12 +1654,12 @@
           },
           {
             "date": "2026-08-17",
-            "count": 6,
-            "level": 4
+            "count": 1,
+            "level": 1
           },
           {
             "date": "2026-08-18",
-            "count": 1,
+            "count": 10,
             "level": 1
           },
           {
@@ -1606,13 +1669,13 @@
           },
           {
             "date": "2026-08-20",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-21",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-22",
@@ -1625,13 +1688,13 @@
         "contributionDays": [
           {
             "date": "2026-08-23",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-24",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-25",
@@ -1640,13 +1703,13 @@
           },
           {
             "date": "2026-08-26",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-27",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-28",
@@ -1655,8 +1718,8 @@
           },
           {
             "date": "2026-08-29",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1664,8 +1727,8 @@
         "contributionDays": [
           {
             "date": "2026-08-30",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-08-31",
@@ -1684,13 +1747,13 @@
           },
           {
             "date": "2026-09-03",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-09-04",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-09-05",
@@ -1703,8 +1766,8 @@
         "contributionDays": [
           {
             "date": "2026-09-06",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-09-07",
@@ -1718,23 +1781,23 @@
           },
           {
             "date": "2026-09-09",
-            "count": 2,
-            "level": 2
+            "count": 7,
+            "level": 1
           },
           {
             "date": "2026-09-10",
-            "count": 8,
-            "level": 4
+            "count": 29,
+            "level": 3
           },
           {
             "date": "2026-09-11",
-            "count": 0,
-            "level": 0
+            "count": 25,
+            "level": 3
           },
           {
             "date": "2026-09-12",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1752,28 +1815,28 @@
           },
           {
             "date": "2026-09-15",
-            "count": 2,
-            "level": 2
-          },
-          {
-            "date": "2026-09-16",
             "count": 1,
             "level": 1
           },
           {
-            "date": "2026-09-17",
+            "date": "2026-09-16",
             "count": 0,
             "level": 0
           },
           {
-            "date": "2026-09-18",
+            "date": "2026-09-17",
             "count": 4,
-            "level": 3
+            "level": 1
+          },
+          {
+            "date": "2026-09-18",
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-09-19",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1781,38 +1844,38 @@
         "contributionDays": [
           {
             "date": "2026-09-20",
-            "count": 0,
-            "level": 0
+            "count": 2,
+            "level": 1
           },
           {
             "date": "2026-09-21",
-            "count": 2,
-            "level": 2
+            "count": 1,
+            "level": 1
           },
           {
             "date": "2026-09-22",
-            "count": 1,
+            "count": 2,
             "level": 1
           },
           {
             "date": "2026-09-23",
-            "count": 0,
-            "level": 0
+            "count": 2,
+            "level": 1
           },
           {
             "date": "2026-09-24",
-            "count": 4,
-            "level": 3
-          },
-          {
-            "date": "2026-09-25",
             "count": 1,
             "level": 1
           },
           {
-            "date": "2026-09-26",
+            "date": "2026-09-25",
             "count": 0,
             "level": 0
+          },
+          {
+            "date": "2026-09-26",
+            "count": 6,
+            "level": 1
           }
         ]
       },
@@ -1820,13 +1883,13 @@
         "contributionDays": [
           {
             "date": "2026-09-27",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-09-28",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-09-29",
@@ -1835,13 +1898,13 @@
           },
           {
             "date": "2026-09-30",
-            "count": 4,
-            "level": 3
+            "count": 1,
+            "level": 1
           },
           {
             "date": "2026-10-01",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-10-02",
@@ -1850,8 +1913,8 @@
           },
           {
             "date": "2026-10-03",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1859,23 +1922,23 @@
         "contributionDays": [
           {
             "date": "2026-10-04",
-            "count": 1,
-            "level": 1
-          },
-          {
-            "date": "2026-10-05",
             "count": 0,
             "level": 0
           },
           {
+            "date": "2026-10-05",
+            "count": 1,
+            "level": 1
+          },
+          {
             "date": "2026-10-06",
-            "count": 10,
-            "level": 4
+            "count": 4,
+            "level": 1
           },
           {
             "date": "2026-10-07",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-10-08",
@@ -1884,13 +1947,13 @@
           },
           {
             "date": "2026-10-09",
-            "count": 4,
-            "level": 3
+            "count": 1,
+            "level": 1
           },
           {
             "date": "2026-10-10",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1903,12 +1966,12 @@
           },
           {
             "date": "2026-10-12",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-10-13",
-            "count": 1,
+            "count": 2,
             "level": 1
           },
           {
@@ -1918,13 +1981,13 @@
           },
           {
             "date": "2026-10-15",
-            "count": 4,
-            "level": 3
+            "count": 5,
+            "level": 1
           },
           {
             "date": "2026-10-16",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-10-17",
@@ -1938,26 +2001,26 @@
           {
             "date": "2026-10-18",
             "count": 2,
-            "level": 2
+            "level": 1
           },
           {
             "date": "2026-10-19",
-            "count": 1,
+            "count": 7,
             "level": 1
           },
           {
             "date": "2026-10-20",
+            "count": 3,
+            "level": 1
+          },
+          {
+            "date": "2026-10-21",
             "count": 0,
             "level": 0
           },
           {
-            "date": "2026-10-21",
-            "count": 4,
-            "level": 3
-          },
-          {
             "date": "2026-10-22",
-            "count": 1,
+            "count": 2,
             "level": 1
           },
           {
@@ -1967,8 +2030,8 @@
           },
           {
             "date": "2026-10-24",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -1976,8 +2039,8 @@
         "contributionDays": [
           {
             "date": "2026-10-25",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-10-26",
@@ -1986,28 +2049,28 @@
           },
           {
             "date": "2026-10-27",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-10-28",
-            "count": 1,
-            "level": 1
+            "count": 51,
+            "level": 4
           },
           {
             "date": "2026-10-29",
-            "count": 7,
+            "count": 45,
             "level": 4
           },
           {
             "date": "2026-10-30",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-10-31",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -2015,13 +2078,13 @@
         "contributionDays": [
           {
             "date": "2026-11-01",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-02",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-03",
@@ -2030,23 +2093,23 @@
           },
           {
             "date": "2026-11-04",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-05",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-06",
-            "count": 9,
-            "level": 4
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-07",
-            "count": 4,
-            "level": 3
+            "count": 3,
+            "level": 1
           }
         ]
       },
@@ -2054,8 +2117,8 @@
         "contributionDays": [
           {
             "date": "2026-11-08",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-09",
@@ -2064,13 +2127,13 @@
           },
           {
             "date": "2026-11-10",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-11",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-12",
@@ -2079,13 +2142,13 @@
           },
           {
             "date": "2026-11-13",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-14",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           }
         ]
       },
@@ -2098,12 +2161,12 @@
           },
           {
             "date": "2026-11-16",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-17",
-            "count": 1,
+            "count": 4,
             "level": 1
           },
           {
@@ -2113,18 +2176,18 @@
           },
           {
             "date": "2026-11-19",
-            "count": 4,
-            "level": 3
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-20",
-            "count": 10,
-            "level": 4
+            "count": 1,
+            "level": 1
           },
           {
             "date": "2026-11-21",
-            "count": 0,
-            "level": 0
+            "count": 4,
+            "level": 1
           }
         ]
       },
@@ -2132,28 +2195,28 @@
         "contributionDays": [
           {
             "date": "2026-11-22",
-            "count": 2,
-            "level": 2
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-23",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-24",
-            "count": 9,
-            "level": 4
+            "count": 3,
+            "level": 1
           },
           {
             "date": "2026-11-25",
-            "count": 4,
-            "level": 3
+            "count": 1,
+            "level": 1
           },
           {
             "date": "2026-11-26",
-            "count": 1,
-            "level": 1
+            "count": 0,
+            "level": 0
           },
           {
             "date": "2026-11-27",
@@ -2162,8 +2225,17 @@
           },
           {
             "date": "2026-11-28",
-            "count": 6,
-            "level": 4
+            "count": 4,
+            "level": 1
+          }
+        ]
+      },
+      {
+        "contributionDays": [
+          {
+            "date": "2026-11-29",
+            "count": 2,
+            "level": 1
           }
         ]
       }

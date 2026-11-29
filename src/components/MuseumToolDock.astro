@@ -70,67 +70,65 @@ const { isHall = false } = Astro.props;
 
     <div class="w-5 h-px bg-[var(--border-hairline)] my-0.5"></div>
 
-    {isHall ? (
-      <button
-        type="button"
-        id="dock-autotour-btn"
-        aria-pressed="false"
-        title="开启 / 暂停自动巡展漫游（7.5s 自动切换展区）"
-        class="btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
-      >
-        <svg id="dock-tour-play-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="6 4 20 12 6 20 6 4" />
-        </svg>
-        <svg id="dock-tour-pause-icon" class="hidden w-4 h-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="6" y="4" width="4" height="16" />
-          <rect x="14" y="4" width="4" height="16" />
-        </svg>
-        <span
-          id="dock-autotour-dot"
-          class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse"
-        ></span>
-      </button>
-    ) : (
-      <button
-        type="button"
-        id="dock-scroll-btn"
-        title="阅读进度 · 点击返回顶部"
-        class="btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
-      >
-        <svg class="w-7 h-7 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
-          <circle
-            cx="18"
-            cy="18"
-            r="14"
-            fill="none"
-            stroke="var(--border-hairline)"
-            stroke-width="2.4"
-          />
-          <circle
-            id="dock-scroll-ring"
-            cx="18"
-            cy="18"
-            r="14"
-            fill="none"
-            stroke="var(--accent)"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-dasharray="87.96"
-            stroke-dashoffset="87.96"
-          />
-        </svg>
-        <span class="absolute font-catalog text-[11px] font-bold leading-none">↑</span>
-      </button>
-    )}
+    <button
+      type="button"
+      id="dock-autotour-btn"
+      aria-pressed="false"
+      title="开启 / 暂停自动巡展漫游（7.5s 自动切换展区）"
+      class={`btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer ${isHall ? '' : 'hidden'}`}
+    >
+      <svg id="dock-tour-play-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="6 4 20 12 6 20 6 4" />
+      </svg>
+      <svg id="dock-tour-pause-icon" class="hidden w-4 h-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="4" width="4" height="16" />
+        <rect x="14" y="4" width="4" height="16" />
+      </svg>
+      <span
+        id="dock-autotour-dot"
+        class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse"
+      ></span>
+    </button>
+
+    <button
+      type="button"
+      id="dock-scroll-btn"
+      title="阅读进度 · 点击返回顶部"
+      class={`btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer ${isHall ? 'hidden' : ''}`}
+    >
+      <svg class="w-7 h-7 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          fill="none"
+          stroke="var(--border-hairline)"
+          stroke-width="2.4"
+        />
+        <circle
+          id="dock-scroll-ring"
+          cx="18"
+          cy="18"
+          r="14"
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-dasharray="87.96"
+          stroke-dashoffset="87.96"
+        />
+      </svg>
+      <span class="absolute font-catalog text-[11px] font-bold leading-none">↑</span>
+    </button>
   </aside>
 
-  <!-- Popover: NetEase Music & Ambient Soundscape (uses opacity/visibility so active audio iframes stay alive) -->
+  <!-- Popover: NetEase Music & Ambient Soundscape (kept mounted and clipped offscreen when closed so audio stays alive cleanly) -->
   <div
     id="dock-sound-popover"
     role="dialog"
     aria-hidden="true"
     aria-label="音乐与展厅声景"
-    class="invisible opacity-0 pointer-events-none fixed right-16 sm:right-20 top-1/2 -translate-y-1/2 z-40 w-80 max-h-[84vh] overflow-y-auto glass-panel-strong rounded-2xl p-4 shadow-2xl space-y-3 transition-all duration-200"
+    class="is-popover-closed fixed right-16 sm:right-20 top-1/2 -translate-y-1/2 z-40 w-80 max-h-[84vh] overflow-y-auto glass-panel-strong rounded-2xl p-4 shadow-2xl space-y-3 transition-opacity duration-200"
   >
     <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5 gap-2">
       <div>
@@ -451,6 +449,14 @@ const { isHall = false } = Astro.props;
       opacity: 1;
     }
   }
+
+  #dock-sound-popover.is-popover-closed {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(200vw, -50%, 0);
+    clip-path: inset(50%);
+  }
 </style>
 
 <script>
@@ -520,9 +526,7 @@ const { isHall = false } = Astro.props;
   function setSoundPopoverOpen(open: boolean) {
     soundOpen = open;
     if (!soundPopover) return;
-    soundPopover.classList.toggle('invisible', !open);
-    soundPopover.classList.toggle('opacity-0', !open);
-    soundPopover.classList.toggle('pointer-events-none', !open);
+    soundPopover.classList.toggle('is-popover-closed', !open);
     soundPopover.setAttribute('aria-hidden', String(!open));
     soundBtn?.setAttribute('aria-expanded', String(open));
   }
@@ -759,31 +763,43 @@ const { isHall = false } = Astro.props;
     autoTourDot?.classList.toggle('hidden', !playing);
   }
 
-  if (isHall && autoTourBtn) {
-    autoTourBtn.addEventListener('click', () => {
-      window.dispatchEvent(new CustomEvent('lightning:toggle-autotour'));
-    });
-    window.addEventListener('lightning:autotour-state', (e) => {
-      const detail = (e as CustomEvent<{ playing?: boolean }>).detail;
-      syncAutoTourUI(Boolean(detail?.playing));
-    });
-  }
+  autoTourBtn?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('lightning:toggle-autotour'));
+  });
+  window.addEventListener('lightning:autotour-state', (e) => {
+    const detail = (e as CustomEvent<{ playing?: boolean }>).detail;
+    syncAutoTourUI(Boolean(detail?.playing));
+  });
 
   // 4b. Content Page Circular Scroll Progress + Back-to-Top
-  if (!isHall && scrollBtn && scrollRing) {
-    const circumference = 2 * Math.PI * 14;
-    const updateScrollRing = () => {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
-      scrollRing.style.strokeDashoffset = String(circumference * (1 - progress));
-      scrollBtn.title = `阅读进度 ${Math.round(progress * 100)}% · 点击返回顶部`;
-    };
-    updateScrollRing();
-    window.addEventListener('scroll', updateScrollRing, { passive: true });
-    scrollBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+  const circumference = 2 * Math.PI * 14;
+  const updateScrollRing = () => {
+    if (!scrollBtn || !scrollRing || scrollBtn.classList.contains('hidden')) return;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    scrollRing.style.strokeDashoffset = String(circumference * (1 - progress));
+    scrollBtn.title = `阅读进度 ${Math.round(progress * 100)}% · 点击返回顶部`;
+  };
+  window.addEventListener('scroll', updateScrollRing, { passive: true });
+  scrollBtn?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  const dockAside = document.getElementById('museum-tool-dock');
+  function syncDockRouteMode() {
+    const pageShell = document.getElementById('app-page-shell');
+    const nowIsHall = pageShell ? pageShell.dataset.fullViewport === 'true' : isHall;
+    autoTourBtn?.classList.toggle('hidden', !nowIsHall);
+    scrollBtn?.classList.toggle('hidden', nowIsHall);
+    dockAside?.classList.remove('opacity-0', 'pointer-events-none');
+    syncAutoTourUI(false);
+    closePopovers();
+    if (!nowIsHall) {
+      requestAnimationFrame(updateScrollRing);
+    }
   }
+  syncDockRouteMode();
+  document.addEventListener('astro:page-load', syncDockRouteMode);
 
   // Close popovers on outside click / Escape
   document.addEventListener('click', (e) => {

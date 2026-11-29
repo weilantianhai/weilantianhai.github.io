@@ -35,13 +35,20 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 )}
 
 <script>
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
-  if (links.length > 0) {
+  let activeObserver: IntersectionObserver | null = null;
+
+  function initToc() {
+    activeObserver?.disconnect();
+    activeObserver = null;
+
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    if (links.length === 0) return;
+
     const headings = links
       .map((l) => document.getElementById(l.dataset.tocLink || ''))
       .filter((el): el is HTMLElement => Boolean(el));
 
-    const observer = new IntersectionObserver(
+    activeObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
@@ -57,6 +64,13 @@ const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       { rootMargin: '-90px 0px -65% 0px' }
     );
 
-    headings.forEach((h) => observer.observe(h));
+    headings.forEach((h) => activeObserver?.observe(h));
   }
+
+  initToc();
+  document.addEventListener('astro:page-load', initToc);
+  document.addEventListener('astro:before-swap', () => {
+    activeObserver?.disconnect();
+    activeObserver = null;
+  });
 </script>
