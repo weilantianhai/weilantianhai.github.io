@@ -76,6 +76,7 @@ export interface MuseumOptions {
   avatarUrl?: string;
   onStateChange: (snapshot: MuseumStateSnapshot) => void;
   onAnchorFrame?: (data: AnchorFrameData) => void;
+  onFirstFrame?: () => void;
   onInspect: (index: number) => void;
   onDragInteract?: () => void;
   onAutoTourStop?: () => void;

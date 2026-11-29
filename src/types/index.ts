@@ -132,6 +132,9 @@ export interface GalleryPhoto {
   id: string;
   title: string;
   src: string;
+  thumbSrc?: string;
+  width?: number;
+  height?: number;
   category: GalleryCategory;
   date: string;
   location: string;

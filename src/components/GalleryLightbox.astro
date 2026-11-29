@@ -30,12 +30,24 @@
         ←
       </button>
 
-      <img
-        data-lb-img
-        src=""
-        alt=""
-        class="max-h-[68vh] w-auto max-w-full rounded-xl border border-white/20 shadow-2xl object-contain"
-      />
+      <div class="relative min-h-[240px] max-h-[68vh] w-full flex items-center justify-center">
+        <div
+          data-lb-loading
+          aria-hidden="true"
+          class="hidden absolute inset-0 mx-auto max-w-md max-h-[68vh] rounded-xl skeleton-shimmer border border-white/15 flex items-center justify-center pointer-events-none"
+        >
+          <span class="font-catalog text-xs tracking-[0.16em] text-[var(--text-muted)]">
+            LOADING PLATE...
+          </span>
+        </div>
+        <img
+          data-lb-img
+          src=""
+          alt=""
+          decoding="async"
+          class="max-h-[68vh] w-auto max-w-full rounded-xl border border-white/20 shadow-2xl object-contain transition-opacity duration-300"
+        />
+      </div>
 
       <button
         type="button"

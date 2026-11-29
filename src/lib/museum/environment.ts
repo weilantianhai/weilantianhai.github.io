@@ -24,7 +24,7 @@ export interface PedestalBay {
 
 export interface MuseumEnvironment {
   floorMat: THREE.MeshPhysicalMaterial;
-  reflector: Reflector;
+  reflector: Reflector | null;
   wallMat: THREE.MeshStandardMaterial;
   columnMat: THREE.MeshStandardMaterial;
   pedestalMat: THREE.MeshStandardMaterial;
@@ -70,7 +70,8 @@ export function buildMuseumEnvironment(
   scene: THREE.Scene,
   pavilions: MuseumPavilionInput[],
   textures: ArchitecturalTextures,
-  palette: MuseumThemePalette
+  palette: MuseumThemePalette,
+  enableReflector = true
 ): MuseumEnvironment {
   const spacing = 8.4;
   const count = pavilions.length;
@@ -78,16 +79,19 @@ export function buildMuseumEnvironment(
   const centerX = totalSpan * 0.5;
   const hallLength = totalSpan + 44;
 
-  // 1. Honed Limestone Gallery Floor + Subtle Planar Reflection
-  const reflector = new Reflector(new THREE.PlaneGeometry(hallLength, 26), {
-    clipBias: 0.003,
-    textureWidth: 512,
-    textureHeight: 512,
-    color: new THREE.Color(palette.reflectorHex),
-  });
-  reflector.rotation.x = -Math.PI / 2;
-  reflector.position.set(centerX, -0.004, 0);
-  scene.add(reflector);
+  // 1. Honed Limestone Gallery Floor + Subtle Planar Reflection (desktop only)
+  let reflector: Reflector | null = null;
+  if (enableReflector) {
+    reflector = new Reflector(new THREE.PlaneGeometry(hallLength, 26), {
+      clipBias: 0.003,
+      textureWidth: 512,
+      textureHeight: 512,
+      color: new THREE.Color(palette.reflectorHex),
+    });
+    reflector.rotation.x = -Math.PI / 2;
+    reflector.position.set(centerX, -0.004, 0);
+    scene.add(reflector);
+  }
 
   const floorMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(palette.floorHex),
@@ -97,10 +101,10 @@ export function buildMuseumEnvironment(
     roughnessMap: textures.terrazzoRoughnessMap,
     roughness: 0.34,
     metalness: 0.02,
-    clearcoat: 0.32,
+    clearcoat: enableReflector ? 0.32 : 0.38,
     clearcoatRoughness: 0.28,
-    transparent: true,
-    opacity: palette.floorOpacity,
+    transparent: enableReflector,
+    opacity: enableReflector ? palette.floorOpacity : 1,
   });
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(hallLength, 26), floorMat);
@@ -657,7 +661,7 @@ export function buildMuseumEnvironment(
         bay.lightTex.dispose();
         bay.darkTex.dispose();
       });
-      reflector.dispose();
+      reflector?.dispose();
     },
   };
 }

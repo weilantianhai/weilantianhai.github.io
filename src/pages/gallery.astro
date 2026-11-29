@@ -8,6 +8,7 @@ import { withBase } from '@/utils/url';
 const photos = (galleryJson as GalleryPhoto[]).map((p) => ({
   ...p,
   resolvedSrc: withBase(p.src),
+  resolvedThumbSrc: withBase(p.thumbSrc || p.src),
 }));
 
 const categories = ['全部', '绘画作品', '摄影作品', '收藏图片'] as const;
@@ -61,12 +62,26 @@ const categories = ['全部', '绘画作品', '摄影作品', '收藏图片'] as
           data-index={index}
           class="break-inside-avoid group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] overflow-hidden hover:border-[var(--border-strong)] hover:-translate-y-0.5 transition-all duration-200 cursor-zoom-in"
         >
-          <div class="overflow-hidden bg-[var(--bg-primary)]">
+          <div
+            data-img-wrap
+            class="relative overflow-hidden bg-[var(--bg-tint)] skeleton-shimmer"
+            style={
+              photo.width && photo.height
+                ? `aspect-ratio: ${photo.width} / ${photo.height};`
+                : `aspect-ratio: ${photo.aspectRatio};`
+            }
+          >
             <img
-              src={photo.resolvedSrc}
+              src={photo.resolvedThumbSrc}
+              width={photo.width}
+              height={photo.height}
               alt={photo.title}
-              loading="lazy"
-              class="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              loading={index < 3 ? 'eager' : 'lazy'}
+              fetchpriority={index < 2 ? 'high' : 'auto'}
+              decoding="async"
+              onload="this.classList.add('is-loaded');this.parentElement?.classList.remove('skeleton-shimmer')"
+              onerror="this.classList.add('is-loaded');this.parentElement?.classList.remove('skeleton-shimmer')"
+              class="gallery-img-reveal w-full h-full object-cover transition-[transform,opacity] duration-500 group-hover:scale-[1.03]"
             />
           </div>
           <figcaption class="p-4 space-y-1.5">
@@ -146,6 +161,7 @@ const categories = ['全部', '绘画作品', '摄影作品', '收藏图片'] as
 
     const lb = document.getElementById('gallery-lightbox');
     const lbImg = lb?.querySelector<HTMLImageElement>('[data-lb-img]');
+    const lbLoading = lb?.querySelector<HTMLElement>('[data-lb-loading]');
     const lbCounter = lb?.querySelector<HTMLElement>('[data-lb-counter]');
     const lbCategory = lb?.querySelector<HTMLElement>('[data-lb-category]');
     const lbDate = lb?.querySelector<HTMLElement>('[data-lb-date]');
@@ -158,6 +174,20 @@ const categories = ['全部', '绘画作品', '摄影作品', '收藏图片'] as
     const lbPrev = lb?.querySelector<HTMLElement>('[data-lb-prev]');
     const lbNext = lb?.querySelector<HTMLElement>('[data-lb-next]');
 
+    // Ensure cached/eagerly loaded thumbnails clear shimmer skeleton immediately
+    document.querySelectorAll<HTMLImageElement>('img.gallery-img-reveal').forEach((img) => {
+      const reveal = () => {
+        img.classList.add('is-loaded');
+        img.parentElement?.classList.remove('skeleton-shimmer');
+      };
+      if (img.complete && img.naturalWidth > 0) {
+        reveal();
+      } else {
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', reveal, { once: true });
+      }
+    });
+
     let currentIdx = 0;
 
     function renderLightbox(idx: number) {
@@ -165,8 +195,19 @@ const categories = ['全部', '绘画作品', '摄影作品', '收藏图片'] as
       currentIdx = (idx + photos.length) % photos.length;
       const p = photos[currentIdx];
       if (lbImg) {
+        const done = () => {
+          lbLoading?.classList.add('hidden');
+          lbImg.classList.remove('opacity-0');
+        };
+        lbLoading?.classList.remove('hidden');
+        lbImg.classList.add('opacity-0');
+        lbImg.onload = done;
+        lbImg.onerror = done;
         lbImg.src = p.resolvedSrc;
         lbImg.alt = p.title;
+        if (lbImg.complete && lbImg.naturalWidth > 0) {
+          done();
+        }
       }
       if (lbCounter) lbCounter.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
       if (lbCategory) lbCategory.textContent = p.category;

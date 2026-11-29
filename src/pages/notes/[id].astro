@@ -209,6 +209,15 @@ const reading = estimateReadingTime(note.body ?? '');
       previewWrap.setAttribute('data-live-preview', '');
       previewWrap.style.height = '480px';
 
+      const skeleton = document.createElement('div');
+      skeleton.className = 'live-html-skeleton skeleton-shimmer';
+      skeleton.setAttribute('data-live-skeleton', '');
+      skeleton.setAttribute('aria-hidden', 'true');
+      const skelLabel = document.createElement('span');
+      skelLabel.className = 'font-catalog text-[11px] tracking-[0.14em] text-[var(--text-muted)]';
+      skelLabel.textContent = 'LOADING INTERACTIVE PREVIEW...';
+      skeleton.appendChild(skelLabel);
+
       const iframe = document.createElement('iframe');
       iframe.className = 'live-html-frame';
       iframe.title = '交互式网页预览';
@@ -224,7 +233,7 @@ const reading = estimateReadingTime(note.body ?? '');
       } else {
         iframe.setAttribute('srcdoc', rawCode);
       }
-      previewWrap.appendChild(iframe);
+      previewWrap.append(skeleton, iframe);
 
       if (!isSingleUrl) {
         const sourcePre = document.createElement('pre');
@@ -360,12 +369,40 @@ const reading = estimateReadingTime(note.body ?? '');
       if (card.dataset.liveBound === 'true') return;
       card.dataset.liveBound = 'true';
       const previewWrap = card.querySelector<HTMLElement>('[data-live-preview]');
+      const skeleton = card.querySelector<HTMLElement>('[data-live-skeleton]');
       const sourcePre = card.querySelector<HTMLElement>('[data-live-source]');
       const iframe = card.querySelector<HTMLIFrameElement>('iframe');
       const tabBtns = card.querySelectorAll<HTMLButtonElement>('[data-live-tab]');
       const reloadBtn = card.querySelector<HTMLButtonElement>('[data-live-reload]');
       const copyBtn = card.querySelector<HTMLButtonElement>('[data-live-copy]');
       const openBtn = card.querySelector<HTMLElement>('[data-live-open]');
+
+      let skelTimer = 0;
+      const hideSkeleton = () => {
+        window.clearTimeout(skelTimer);
+        skeleton?.classList.add('is-hidden');
+      };
+      const showSkeleton = () => {
+        skeleton?.classList.remove('is-hidden');
+        window.clearTimeout(skelTimer);
+        skelTimer = window.setTimeout(hideSkeleton, 2200);
+      };
+      if (iframe) {
+        let alreadyReady = false;
+        try {
+          alreadyReady = iframe.contentDocument?.readyState === 'complete';
+        } catch {
+          alreadyReady = false;
+        }
+        if (alreadyReady) {
+          hideSkeleton();
+        } else {
+          skelTimer = window.setTimeout(hideSkeleton, 2200);
+          iframe.addEventListener('load', hideSkeleton);
+        }
+      } else {
+        hideSkeleton();
+      }
 
       tabBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -383,6 +420,7 @@ const reading = estimateReadingTime(note.body ?? '');
 
       reloadBtn?.addEventListener('click', () => {
         if (!iframe) return;
+        showSkeleton();
         const liveSrc = card.dataset.liveSrc || iframe.getAttribute('src');
         if (liveSrc) {
           iframe.setAttribute('src', 'about:blank');

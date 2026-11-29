@@ -159,14 +159,14 @@ const { isHall = false } = Astro.props;
         </div>
       </div>
 
-      <div id="netease-iframe-slot" class="rounded-lg overflow-hidden bg-[var(--bg-primary)]">
+      <div id="netease-iframe-slot" class="rounded-lg overflow-hidden bg-[var(--bg-primary)] skeleton-shimmer min-h-[86px]">
         <iframe
           id="netease-outchain-frame"
           title="网易云音乐外链播放器 · 使一颗心免于哀伤"
           class="block w-full border-0"
           height="86"
           allow="autoplay"
-          src="https://music.163.com/outchain/player?type=2&id=2155422573&auto=1&height=66"
+          data-src="https://music.163.com/outchain/player?type=2&id=2155422573&auto=1&height=66"
         ></iframe>
       </div>
 
@@ -541,11 +541,42 @@ const { isHall = false } = Astro.props;
     }
   }
 
+  function ensureNeteaseIframeLoaded() {
+    const existing = document.getElementById('netease-outchain-frame') as HTMLIFrameElement | null;
+    if (!existing) return;
+    if (existing.dataset.loaded === 'true' || existing.getAttribute('src')) {
+      neteaseIframeSlot?.classList.remove('skeleton-shimmer');
+      return;
+    }
+    const targetSrc = existing.dataset.src;
+    if (!targetSrc) return;
+    existing.dataset.loaded = 'true';
+    existing.addEventListener(
+      'load',
+      () => {
+        neteaseIframeSlot?.classList.remove('skeleton-shimmer');
+      },
+      { once: true }
+    );
+    window.setTimeout(() => neteaseIframeSlot?.classList.remove('skeleton-shimmer'), 2500);
+    existing.src = targetSrc;
+  }
+
+  const idleWin = window as unknown as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+  };
+  if (typeof idleWin.requestIdleCallback === 'function') {
+    idleWin.requestIdleCallback(() => ensureNeteaseIframeLoaded(), { timeout: 1800 });
+  } else {
+    window.setTimeout(() => ensureNeteaseIframeLoaded(), 900);
+  }
+
   function togglePopover(which: 'sound' | 'pigment') {
     const wasOpen = which === 'sound' ? soundOpen : !pigmentPopover?.classList.contains('hidden');
     closePopovers();
     if (!wasOpen) {
       if (which === 'sound') {
+        ensureNeteaseIframeLoaded();
         setSoundPopoverOpen(true);
       } else {
         pigmentPopover?.classList.remove('hidden');
@@ -645,6 +676,15 @@ const { isHall = false } = Astro.props;
     frame.width = '100%';
     frame.height = '86';
     frame.allow = 'autoplay';
+    frame.dataset.loaded = 'true';
+    neteaseIframeSlot.classList.add('skeleton-shimmer');
+    frame.addEventListener(
+      'load',
+      () => {
+        neteaseIframeSlot.classList.remove('skeleton-shimmer');
+      },
+      { once: true }
+    );
     frame.src = `https://music.163.com/outchain/player?type=2&id=${songId}&auto=1&height=66`;
     neteaseIframeSlot.replaceChildren(frame);
     syncSoundUI();

@@ -118,9 +118,22 @@ const commandItems: SlashCommandItem[] = [
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.setAttribute('media','all')"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <script is:inline>
       (function () {
         var theme = 'swiss-light';
@@ -182,6 +195,8 @@ const commandItems: SlashCommandItem[] = [
     </script>
   </head>
   <body class={fullViewport ? 'h-screen overflow-hidden' : 'min-h-screen swiss-grid-bg'}>
+    <div id="spa-progress-bar" class="spa-progress-bar" aria-hidden="true"></div>
+
     <div
       id="app-page-shell"
       data-full-viewport={fullViewport ? 'true' : 'false'}
@@ -205,6 +220,24 @@ const commandItems: SlashCommandItem[] = [
       const win = window as unknown as { __lightningRouterSwapBound?: boolean };
       if (!win.__lightningRouterSwapBound) {
         win.__lightningRouterSwapBound = true;
+
+        let progressResetTimer = 0;
+        const getProgressBar = () => document.getElementById('spa-progress-bar');
+
+        document.addEventListener('astro:before-preparation', () => {
+          const bar = getProgressBar();
+          if (!bar) return;
+          window.clearTimeout(progressResetTimer);
+          bar.style.transition = 'none';
+          bar.style.width = '18%';
+          bar.style.opacity = '1';
+          void bar.offsetWidth;
+          bar.style.transition = '';
+          requestAnimationFrame(() => {
+            bar.style.width = '78%';
+          });
+        });
+
         document.addEventListener('astro:before-swap', (rawEvent) => {
           const event = rawEvent as TransitionBeforeSwapEvent;
           const oldShell = document.getElementById('app-page-shell');
@@ -235,6 +268,25 @@ const commandItems: SlashCommandItem[] = [
             }
             restoreFocus();
           };
+        });
+
+        document.addEventListener('astro:after-swap', () => {
+          const bar = getProgressBar();
+          if (!bar) return;
+          bar.style.width = '92%';
+        });
+
+        document.addEventListener('astro:page-load', () => {
+          const bar = getProgressBar();
+          if (!bar) return;
+          bar.style.width = '100%';
+          window.clearTimeout(progressResetTimer);
+          progressResetTimer = window.setTimeout(() => {
+            bar.style.opacity = '0';
+            progressResetTimer = window.setTimeout(() => {
+              bar.style.width = '0%';
+            }, 240);
+          }, 160);
         });
       }
     </script>

@@ -70,6 +70,24 @@ const first = pavilions[0];
   <div id="museum-3d-shell" class="hidden relative w-full h-full overflow-hidden select-none">
     <canvas id="museum-canvas" class="block w-full h-full touch-none"></canvas>
 
+    <!-- Minimalist Architectural Skeleton Screen until First WebGL Frame Completes -->
+    <div
+      id="hall-3d-skeleton"
+      aria-hidden="true"
+      class="absolute inset-0 z-10 bg-[var(--bg-primary)] swiss-grid-bg flex flex-col items-center justify-center p-6 transition-opacity duration-500"
+    >
+      <div class="flex flex-col items-center gap-5 w-full max-w-xs">
+        <div class="w-40 h-52 rounded-sm border border-[var(--border-hairline)] skeleton-shimmer p-3 flex flex-col justify-between shadow-sm">
+          <div class="w-full h-3/4 rounded-sm bg-[var(--bg-elevated)]/60"></div>
+          <div class="h-1.5 w-14 rounded-full bg-[var(--accent-soft)]"></div>
+        </div>
+        <div class="w-32 h-16 rounded-md border border-[var(--border-hairline)] skeleton-shimmer"></div>
+        <div class="font-catalog text-[11px] tracking-[0.18em] text-[var(--text-muted)] uppercase">
+          LIGHTNING // 正在铺设展厅光影...
+        </div>
+      </div>
+    </div>
+
     <!-- Full-Viewport SVG Spatial Leader Line linking 3D Model to Frosted Plaque -->
     <svg
       id="plaque-leader-svg"
@@ -382,7 +400,7 @@ const first = pavilions[0];
 <script>
   import { navigate } from 'astro:transitions/client';
   import { detectMuseumCapabilities } from '@/lib/museum/capabilities';
-  import { getLightingMoodLabel } from '@/lib/museum/lighting';
+  import { getLightingMoodLabel } from '@/lib/museum/lighting-mood';
   import type { MuseumScene as MuseumSceneType } from '@/lib/museum/MuseumScene';
   import { getTheme, onThemeChange, toggleTheme } from '@/lib/theme';
   import type { HallPavilionData, ThemeMode } from '@/types/index';
@@ -650,6 +668,20 @@ const first = pavilions[0];
       shell2D?.classList.remove('hidden');
     }
 
+    const hallSkeleton = document.getElementById('hall-3d-skeleton');
+    let skeletonSafetyTimer = 0;
+    let skeletonHideTimer = 0;
+
+    function hideHallSkeleton() {
+      window.clearTimeout(skeletonSafetyTimer);
+      if (!hallSkeleton) return;
+      hallSkeleton.classList.add('opacity-0', 'pointer-events-none');
+      window.clearTimeout(skeletonHideTimer);
+      skeletonHideTimer = window.setTimeout(() => {
+        hallSkeleton.classList.add('hidden');
+      }, 520);
+    }
+
     async function init3DMode() {
       if (!canvas || !shell3D || !shell2D || pavilions.length === 0) {
         show2DMode();
@@ -658,6 +690,12 @@ const first = pavilions[0];
 
       shell2D.classList.add('hidden');
       shell3D.classList.remove('hidden');
+      if (hallSkeleton) {
+        window.clearTimeout(skeletonHideTimer);
+        hallSkeleton.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+        window.clearTimeout(skeletonSafetyTimer);
+        skeletonSafetyTimer = window.setTimeout(hideHallSkeleton, 4500);
+      }
       requestAnimationFrame(() => moveRailSlider(activeIndex, true));
 
       const initialSun = getBeijingDefaultSunHour();
@@ -678,6 +716,9 @@ const first = pavilions[0];
         initialTheme: getTheme(),
         initialSunHour: initialSun,
         avatarUrl,
+        onFirstFrame: () => {
+          hideHallSkeleton();
+        },
         onStateChange: (snap) => {
           activeIndex = snap.activeIndex;
           renderPlaque(snap.activeIndex);
@@ -846,6 +887,8 @@ const first = pavilions[0];
     cleanupHall = () => {
       disposed = true;
       window.clearTimeout(shutterSafetyTimer);
+      window.clearTimeout(skeletonSafetyTimer);
+      window.clearTimeout(skeletonHideTimer);
       stopThemeListen();
       hallThemeBtn?.removeEventListener('click', onHallThemeClick);
       avatarBtn?.removeEventListener('click', onAvatarBtnClick);

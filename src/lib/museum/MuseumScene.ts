@@ -80,6 +80,8 @@ export class MuseumScene {
   private lastWheelSwitch = 0;
   private rafId = 0;
   private disposed = false;
+  private hasRenderedFirstFrame = false;
+  private isPageHidden = false;
   private lastTime = performance.now();
   private elapsed = 0;
 
@@ -174,7 +176,7 @@ export class MuseumScene {
     this.scene.add(this.rimLight);
 
     this.textures = createArchitecturalTextures();
-    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, initialPalette);
+    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, initialPalette, !compact);
     const initialAccentHex = getAccentHex(undefined, initialTheme);
     this.env.cobaltMat.color.set(initialAccentHex);
 
@@ -351,7 +353,23 @@ export class MuseumScene {
     window.addEventListener('pointerup', this.onPointerUp);
     this.options.canvas.addEventListener('click', this.onClick);
     window.addEventListener('wheel', this.onWheel, { passive: true });
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
+
+  private onVisibilityChange = (): void => {
+    if (this.disposed) return;
+    if (document.hidden) {
+      this.isPageHidden = true;
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    } else {
+      this.isPageHidden = false;
+      this.lastTime = performance.now();
+      if (!this.rafId) {
+        this.animate();
+      }
+    }
+  };
 
   private onResize = (): void => {
     if (this.disposed) return;
@@ -533,10 +551,12 @@ export class MuseumScene {
     }
 
     this.env.floorMat.color.lerp(l.floorColor, t);
-    this.env.floorMat.opacity += (l.floorOpacity - this.env.floorMat.opacity) * t;
-    const reflectorMat = this.env.reflector.material as THREE.ShaderMaterial | undefined;
-    const reflectorColorUniform = reflectorMat?.uniforms?.color?.value as THREE.Color | undefined;
-    reflectorColorUniform?.lerp(l.reflectorColor, t);
+    if (this.env.reflector) {
+      this.env.floorMat.opacity += (l.floorOpacity - this.env.floorMat.opacity) * t;
+      const reflectorMat = this.env.reflector.material as THREE.ShaderMaterial | undefined;
+      const reflectorColorUniform = reflectorMat?.uniforms?.color?.value as THREE.Color | undefined;
+      reflectorColorUniform?.lerp(l.reflectorColor, t);
+    }
 
     this.env.wallMat.color.lerp(l.wallColor, t);
     this.env.columnMat.color.lerp(l.columnColor, t);
@@ -644,7 +664,7 @@ export class MuseumScene {
   }
 
   private animate = (): void => {
-    if (this.disposed) return;
+    if (this.disposed || this.isPageHidden) return;
     this.rafId = requestAnimationFrame(this.animate);
 
     const now = performance.now();
@@ -761,6 +781,11 @@ export class MuseumScene {
     } else {
       this.renderer.render(this.scene, this.camera);
     }
+
+    if (!this.hasRenderedFirstFrame) {
+      this.hasRenderedFirstFrame = true;
+      this.options.onFirstFrame?.();
+    }
   };
 
   public dispose(): void {
@@ -777,6 +802,7 @@ export class MuseumScene {
     window.removeEventListener('pointerup', this.onPointerUp);
     this.options.canvas.removeEventListener('click', this.onClick);
     window.removeEventListener('wheel', this.onWheel);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
     this.scene.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments || obj instanceof THREE.Points) {

@@ -136,6 +136,9 @@ function renderCard({ title, height, src, showSource, rawCode }) {
     </div>
   </div>
   <div class="live-html-preview-wrap" data-live-preview style="height: ${height}px;">
+    <div class="live-html-skeleton skeleton-shimmer" data-live-skeleton aria-hidden="true">
+      <span class="font-catalog text-[11px] tracking-[0.14em] text-[var(--text-muted)]">LOADING INTERACTIVE PREVIEW...</span>
+    </div>
     <iframe
       class="live-html-frame"
       title="${escapeAttr(title)}"
@@ -166,6 +169,9 @@ function renderCard({ title, height, src, showSource, rawCode }) {
     </div>
   </div>
   <div class="live-html-preview-wrap" data-live-preview style="height: ${height}px;">
+    <div class="live-html-skeleton skeleton-shimmer" data-live-skeleton aria-hidden="true">
+      <span class="font-catalog text-[11px] tracking-[0.14em] text-[var(--text-muted)]">LOADING INTERACTIVE PREVIEW...</span>
+    </div>
     <iframe
       class="live-html-frame"
       title="${escapeAttr(title)}"
