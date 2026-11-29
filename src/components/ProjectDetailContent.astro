@@ -1,0 +1,120 @@
+---
+import ExhibitEmblem from '@/components/ExhibitEmblem.astro';
+import type { ExhibitionProject } from '@/types/index';
+import { formatCatalogDate } from '@/utils/date';
+import { withBase } from '@/utils/url';
+
+interface Props {
+  project: ExhibitionProject;
+}
+
+const { project } = Astro.props;
+const allTags = Array.from(new Set([...project.customTags, ...project.topics]));
+---
+
+<article class="space-y-8">
+  <header class="pb-8 border-b border-[var(--border-hairline)]">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+      <div class="flex items-center gap-3">
+        <span class="font-catalog text-xs tracking-[0.16em] text-[var(--accent)] font-semibold px-2.5 py-1 rounded-md bg-[var(--bg-tint)]">
+          {project.catalogNo} / {project.year}
+        </span>
+        <span class="font-catalog text-xs text-[var(--text-muted)]">
+          {project.language}
+        </span>
+        <span class="font-catalog text-xs text-[var(--text-muted)]">
+          ★ {project.stars}
+        </span>
+      </div>
+
+      <span class="font-catalog text-xs text-[var(--text-muted)]">
+        更新于 {formatCatalogDate(project.updatedAt)}
+      </span>
+    </div>
+
+    <div class="flex items-start justify-between gap-6">
+      <div>
+        <h1 class="font-display text-3xl sm:text-5xl font-bold text-[var(--text-primary)]">
+          {project.displayName}
+        </h1>
+        <p class="mt-2.5 text-base sm:text-lg text-[var(--text-secondary)]">
+          {project.subtitle}
+        </p>
+      </div>
+      <div class="hidden sm:flex w-14 h-14 rounded-xl bg-[var(--bg-tint)] items-center justify-center text-[var(--accent)] shrink-0">
+        <ExhibitEmblem type={project.artifactType} class="w-9 h-9" />
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-wrap gap-2">
+      {allTags.map((tag) => (
+        <span class="font-catalog text-xs px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+          {tag}
+        </span>
+      ))}
+    </div>
+  </header>
+
+  <section class="space-y-3">
+    <h2 class="font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+      项目概览 / SPECIFICATION
+    </h2>
+    <p class="text-[16px] leading-relaxed text-[var(--text-primary)]">
+      {project.highlightSummary}
+    </p>
+  </section>
+
+  {project.architectureNotes.length > 0 && (
+    <section class="space-y-4">
+      <h2 class="font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+        结构与工程亮点 / ARCHITECTURE NOTES
+      </h2>
+      <ul class="space-y-3">
+        {project.architectureNotes.map((note, idx) => (
+          <li class="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+            <span class="font-catalog text-xs text-[var(--accent)] font-semibold pt-0.5">
+              0{idx + 1}
+            </span>
+            <span class="text-[15px] text-[var(--text-secondary)] leading-relaxed">
+              {note}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="pt-4 flex flex-wrap items-center gap-3">
+    <a
+      href={project.htmlUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--accent)] text-white font-medium text-sm hover:opacity-90 transition-opacity"
+    >
+      <span>访问 GitHub 仓库</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+
+    {project.homepage && (
+      <a
+        href={project.homepage}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-tint)] text-[var(--accent)] font-medium text-sm hover:bg-[var(--accent)] hover:text-white transition-colors"
+      >
+        <span>在线体验 Demo</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    )}
+
+    {project.relatedNoteId && (
+      <a
+        href={withBase(`/notes/${project.relatedNoteId}`)}
+        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)] text-sm transition-colors"
+      >
+        <span>阅读相关架构笔记</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    )}
+  </section>
+</article>

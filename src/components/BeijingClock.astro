@@ -1,0 +1,63 @@
+---
+---
+
+<aside
+  id="beijing-clock-card"
+  class="hidden md:flex fixed bottom-5 left-5 z-30 glass-panel rounded-xl px-3.5 py-2.5 items-center gap-3 pointer-events-auto"
+  aria-label="北京时间与展厅时段"
+>
+  <span class="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse"></span>
+  <div class="font-catalog leading-tight">
+    <div class="flex items-center gap-2 text-xs text-[var(--text-primary)] font-medium">
+      <span data-clock-time>--:--:--</span>
+      <span class="text-[10px] text-[var(--text-muted)]">UTC+8</span>
+    </div>
+    <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+      <span data-clock-date>----.--.--</span>
+      <span>·</span>
+      <span data-clock-period class="text-[var(--accent)]">素白正午</span>
+    </div>
+  </div>
+</aside>
+
+<script>
+  const timeEl = document.querySelector<HTMLElement>('[data-clock-time]');
+  const dateEl = document.querySelector<HTMLElement>('[data-clock-date]');
+  const periodEl = document.querySelector<HTMLElement>('[data-clock-period]');
+
+  function resolveSkylightMood(hour: number): string {
+    if (hour >= 6 && hour < 10) return '晨雾微蓝';
+    if (hour >= 10 && hour < 14) return '素白正午';
+    if (hour >= 14 && hour < 17) return '午后暖光';
+    if (hour >= 17 && hour < 19) return '灰蓝黄昏';
+    if (hour >= 19 && hour < 23) return '暮色蓝调';
+    return '静谧深夜';
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+
+    const map: Record<string, string> = {};
+    for (const p of parts) {
+      map[p.type] = p.value;
+    }
+
+    if (timeEl) timeEl.textContent = `${map.hour}:${map.minute}:${map.second}`;
+    if (dateEl) dateEl.textContent = `${map.year}.${map.month}.${map.day}`;
+    if (periodEl) periodEl.textContent = resolveSkylightMood(Number(map.hour));
+  }
+
+  updateClock();
+  const timer = window.setInterval(updateClock, 1000);
+  window.addEventListener('beforeunload', () => clearInterval(timer), { once: true });
+</script>

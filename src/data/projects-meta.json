@@ -1,0 +1,162 @@
+[
+  {
+    "repo": "jfx34d-agent",
+    "catalogNo": "NO.01",
+    "year": "2026",
+    "featured": true,
+    "order": 1,
+    "artifactType": "tesseract",
+    "accentColor": "#2563EB",
+    "displayName": "JFX34D Agent",
+    "subtitle": "零外部依赖手搓 Agent 运行时与 IR 纠错闭环",
+    "highlightSummary": "针对 AIC 竞赛场景以纯 Java 零第三方 Agent 框架手搓的智能体接入内核。通过自研结构化中间表示（IR）协议、多轮校验纠错与确定性动作调度，让模型推理在受控空间中稳定收敛。",
+    "architectureNotes": [
+      "自研轻量级 IR 指令协议与语法解析器，消除非结构化文本带来的指令漂移",
+      "构建“生成 -> 校验 -> 反馈 -> 修正”多轮自愈闭环，显式拦截非法状态跃迁",
+      "零外部 SDK 重度依赖，核心调度引擎保持极低冷启动开销与清晰可审计链路"
+    ],
+    "customTags": ["Java", "AI Agent", "IR 协议", "闭环纠错"]
+  },
+  {
+    "repo": "dsh-agent-soul",
+    "catalogNo": "NO.02",
+    "year": "2026",
+    "featured": true,
+    "order": 2,
+    "artifactType": "soul-archive",
+    "accentColor": "#409EFF",
+    "displayName": "DSH Agent Soul",
+    "subtitle": "可审计的持久化人格、日志与五工具记忆架构",
+    "highlightSummary": "为 DSH Agent 打造的长期记忆与人格系统：将对话日志、每日日记、可读 Wiki 摘要与系统提示动态注入结合，并开放五个显式记忆工具，让 Agent 拥有可追溯、可编辑、可撤销的“灵魂”。",
+    "architectureNotes": [
+      "以人类可读的 Markdown 日志与日记作为单一真实记忆源，告别黑盒向量库失控",
+      "设计五个职责正交的记忆检索与写入工具，赋予 Agent 自主归纳与检索能力",
+      "分层 System Prompt 注入管线：核心人格锚点与近期上下文动态拼装"
+    ],
+    "customTags": ["JavaScript", "Agent Memory", "LLM Wiki", "DSH"]
+  },
+  {
+    "repo": "threenglish",
+    "catalogNo": "NO.03",
+    "year": "2026",
+    "featured": true,
+    "order": 3,
+    "artifactType": "word-wave",
+    "accentColor": "#0284C7",
+    "displayName": "Threenglish",
+    "subtitle": "三词成境 · AI 驱动的沉浸式英语语境学习应用",
+    "highlightSummary": "围绕“三个词即时造境”打造的 AI 英语学习应用。将碎片化词汇实时编织为具身短对话、语音跟读与联想记忆卡片，让背词从孤立机械重复转向语境涌现。",
+    "architectureNotes": [
+      "基于 TypeScript 构建全链路类型安全状态与 AI 生成流式交互体验",
+      "三词联想引擎即时生成地道微语境例句与多维度记忆线索",
+      "融合节奏感词卡动画与声学反馈，打造克制流畅的日常学习动线"
+    ],
+    "customTags": ["TypeScript", "AI Education", "语境学习", "18 Stars"]
+  },
+  {
+    "repo": "echowall-forum",
+    "catalogNo": "NO.04",
+    "year": "2026",
+    "featured": true,
+    "order": 4,
+    "artifactType": "echo-wall",
+    "accentColor": "#3B82F6",
+    "displayName": "EchoWall Forum",
+    "subtitle": "回声墙 · 现代全栈社区与实时话题讨论空间",
+    "highlightSummary": "从真实业务约束出发的论坛系统实战工程。以 Vue 驱动高响应交互前端，完整打通发帖流、嵌套评论、权限鉴权与主题分区，探索清晰轻盈的社区信息建筑。",
+    "architectureNotes": [
+      "组件化分层设计，隔离帖子流渲染、编辑器状态与评论树递归逻辑",
+      "聚焦可读性与讨论动线的列表密度控制与实时交互反馈",
+      "兼顾工程规范与快速迭代的实战级 Web 社区架构样本"
+    ],
+    "customTags": ["Vue", "Full-Stack", "社区论坛", "Web 工程"]
+  },
+  {
+    "repo": "keyboardStats",
+    "catalogNo": "NO.05",
+    "year": "2026",
+    "featured": true,
+    "order": 5,
+    "artifactType": "keycap-matrix",
+    "accentColor": "#1D4ED8",
+    "displayName": "KeyboardStats",
+    "subtitle": "2MB 常驻托盘的 Windows 键鼠热力统计工程",
+    "highlightSummary": "以原生 C++ 编写的极轻量 Windows 桌面键鼠活动统计工具。无界面后台记录进程仅占约 2MB 内存常驻系统托盘，配合键位热力图、时段直方图与数据看板直观呈现输入节律。",
+    "architectureNotes": [
+      "基于 Win32 低级输入钩子实现极低 CPU 与 2MB 内存占用的常驻守护采集",
+      "按天聚合键位频率与鼠标轨迹指标，本地持久化防止敏感输入泄露",
+      "通过可视化键帽热力矩阵与趋势直方图量化日常编码与创作节奏"
+    ],
+    "customTags": ["C++", "Windows", "Win32", "数据可视化"]
+  },
+  {
+    "repo": "vibe-portfolio",
+    "catalogNo": "NO.06",
+    "year": "2026",
+    "featured": true,
+    "order": 6,
+    "artifactType": "vibe-prism",
+    "accentColor": "#38BDF8",
+    "displayName": "Vibe Portfolio",
+    "subtitle": "多模型协作实验室 · 猫猫、龙娘与小鲸鱼的灵感陈列",
+    "highlightSummary": "记录与不同 AI 协作伙伴共同进行 Vibe Coding 的实验作品集：汇集 Gemini、GPT 与 DeepSeek 在交互原型、创意网页与微观审美上的风格碰撞。",
+    "architectureNotes": [
+      "纯静态零构建轻量化陈列架构，快速孵化并独立托管各类创意 Demo",
+      "以策展视角对比不同基座模型在视觉想象力与代码质感上的差异",
+      "已直接部署于 GitHub Pages 作为灵感实验的长期归档橱窗"
+    ],
+    "customTags": ["HTML", "Vibe Coding", "创意原型", "GitHub Pages"]
+  },
+  {
+    "repo": "NookVerse",
+    "catalogNo": "NO.07",
+    "year": "2026",
+    "featured": true,
+    "order": 7,
+    "artifactType": "nook-cube",
+    "accentColor": "#60A5FA",
+    "displayName": "NookVerse",
+    "subtitle": "角落宇宙 · Qoder 创造力大赛空间叙事探索",
+    "highlightSummary": "Qoder 大学生创造力大赛 Vibe Coding 参赛作品。以“属于每个人的安静角落”为核心隐喻，用 TypeScript 构建兼具温度、空间感与自由组合体验的数字栖居空间。",
+    "architectureNotes": [
+      "基于 TypeScript 模块化构建可自由配置的数字空间与互动物件系统",
+      "注重氛围光影、微交互细节与低认知负担的沉浸式浏览节奏",
+      "从灵感构想到可运行原型的快节奏竞赛工程化落地实践"
+    ],
+    "customTags": ["TypeScript", "Creative Coding", "空间交互", "竞赛作品"]
+  },
+  {
+    "repo": "dsh-command-skill-list",
+    "catalogNo": "NO.08",
+    "year": "2026",
+    "featured": false,
+    "order": 8,
+    "artifactType": "monolith",
+    "accentColor": "#409EFF",
+    "displayName": "DSH Skill List",
+    "subtitle": "DSH 插件 · 中英双语技能目录指令",
+    "highlightSummary": "为 DSH 打造的 `/skills` 扩展指令插件，自动发现已安装技能并提供中英双语（zh↔en）描述翻译与清晰检索。",
+    "architectureNotes": [
+      "自动扫描本地与插件技能目录并提取结构化元数据",
+      "内置双语摘要缓存，降低重复翻译开销并保持列表清晰"
+    ],
+    "customTags": ["JavaScript", "DeepSeek", "DSH Plugin"]
+  },
+  {
+    "repo": "my-favorite-web-nsv",
+    "catalogNo": "NO.09",
+    "year": "2026",
+    "featured": false,
+    "order": 9,
+    "artifactType": "monolith",
+    "accentColor": "#2563EB",
+    "displayName": "Web Navigator",
+    "subtitle": "极简个人高频站点启动台",
+    "highlightSummary": "日常使用的轻量静态网站导航页，强调即开即用、键盘友好与零干扰的视觉秩序。",
+    "architectureNotes": [
+      "纯静态单页结构，秒开无延迟",
+      "分组索引常用开发工具、文档与创意站点"
+    ],
+    "customTags": ["HTML", "效率工具", "个人导航"]
+  }
+]

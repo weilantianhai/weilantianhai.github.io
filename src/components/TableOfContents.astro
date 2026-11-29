@@ -1,0 +1,62 @@
+---
+interface HeadingItem {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: HeadingItem[];
+}
+
+const { headings } = Astro.props;
+const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+{tocItems.length > 0 && (
+  <aside class="hidden lg:block sticky top-24 self-start pl-6 border-l border-[var(--border-hairline)]">
+    <div class="font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)] mb-3">
+      目录大纲 / INDEX
+    </div>
+    <nav aria-label="文章目录" class="space-y-2">
+      {tocItems.map((h) => (
+        <a
+          href={`#${h.slug}`}
+          data-toc-link={h.slug}
+          class={`block text-xs leading-relaxed transition-colors text-[var(--text-muted)] hover:text-[var(--text-primary)] ${
+            h.depth === 3 ? 'pl-3.5' : ''
+          }`}
+        >
+          {h.text}
+        </a>
+      ))}
+    </nav>
+  </aside>
+)}
+
+<script>
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  if (links.length > 0) {
+    const headings = links
+      .map((l) => document.getElementById(l.dataset.tocLink || ''))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            links.forEach((l) => {
+              const active = l.dataset.tocLink === entry.target.id;
+              l.classList.toggle('text-[var(--accent)]', active);
+              l.classList.toggle('font-semibold', active);
+              l.classList.toggle('text-[var(--text-muted)]', !active);
+            });
+          }
+        }
+      },
+      { rootMargin: '-90px 0px -65% 0px' }
+    );
+
+    headings.forEach((h) => observer.observe(h));
+  }
+</script>

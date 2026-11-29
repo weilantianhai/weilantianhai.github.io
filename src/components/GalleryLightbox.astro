@@ -1,0 +1,65 @@
+---
+---
+
+<div
+  id="gallery-lightbox"
+  aria-hidden="true"
+  class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
+>
+  <div data-lb-backdrop class="fixed inset-0 bg-slate-950/80 backdrop-blur-md"></div>
+
+  <div class="relative z-10 w-full max-w-5xl flex flex-col items-center gap-4">
+    <div class="w-full flex items-center justify-between text-xs font-catalog text-white/80">
+      <span data-lb-counter>01 / 06</span>
+      <button
+        type="button"
+        data-lb-close
+        class="px-3 py-1 rounded-lg border border-white/25 hover:border-white/60 text-white cursor-pointer"
+      >
+        关闭 ESC
+      </button>
+    </div>
+
+    <div class="relative w-full flex items-center justify-center">
+      <button
+        type="button"
+        data-lb-prev
+        aria-label="上一张"
+        class="hidden sm:flex absolute left-2 w-10 h-10 rounded-lg glass-panel items-center justify-center text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+      >
+        ←
+      </button>
+
+      <img
+        data-lb-img
+        src=""
+        alt=""
+        class="max-h-[68vh] w-auto max-w-full rounded-xl border border-white/20 shadow-2xl object-contain"
+      />
+
+      <button
+        type="button"
+        data-lb-next
+        aria-label="下一张"
+        class="hidden sm:flex absolute right-2 w-10 h-10 rounded-lg glass-panel items-center justify-center text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+      >
+        →
+      </button>
+    </div>
+
+    <div class="w-full max-w-2xl glass-panel-strong rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-catalog text-[var(--accent)]">
+          <span data-lb-category>建筑</span>
+          <span>·</span>
+          <span data-lb-date>2026.10.24</span>
+          <span>·</span>
+          <span data-lb-location>地点</span>
+        </div>
+        <h3 data-lb-title class="mt-1 font-display text-xl font-bold text-[var(--text-primary)]"></h3>
+        <p data-lb-caption class="mt-1 text-sm text-[var(--text-secondary)]"></p>
+      </div>
+      <div data-lb-camera class="font-catalog text-xs text-[var(--text-muted)] shrink-0"></div>
+    </div>
+  </div>
+</div>

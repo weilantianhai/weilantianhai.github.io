@@ -1,0 +1,107 @@
+---
+---
+
+<aside
+  id="squishy-pet-root"
+  class="fixed left-0 top-0 z-30 pointer-events-none select-none will-change-transform group flex flex-col items-center"
+  style="transform: translate3d(calc(100vw - 116px), calc(100vh - 106px), 0);"
+  aria-label="莫兰迪团子桌宠"
+>
+  <div
+    id="squishy-bubble"
+    class="pointer-events-none mb-0.5 max-w-[168px] text-center px-2.5 py-1 rounded-full glass-panel-strong text-[10px] font-medium text-[var(--text-primary)] shadow-sm opacity-0 translate-y-1 transition-all duration-250 whitespace-nowrap"
+  ></div>
+
+  <canvas
+    id="squishy-canvas"
+    class="pointer-events-auto cursor-grab active:cursor-grabbing touch-none drop-shadow-sm"
+    title="点击捏一捏 · 拖拽拎起满屏抛丢 · 双击翻跟头"
+  ></canvas>
+
+  <div
+    id="squishy-pet-controls"
+    class="pointer-events-auto -mt-1.5 glass-panel-strong rounded-full px-2 py-0.5 flex items-center gap-1.5 shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200"
+  >
+    <span class="font-catalog text-[10px] text-[var(--accent)] font-semibold px-0.5" title="今日已互动次数">
+      ♥ <span id="squishy-count">0</span>
+    </span>
+    <span class="w-px h-2.5 bg-[var(--border-hairline)]"></span>
+    <button
+      type="button"
+      id="squishy-wander-btn"
+      data-wandering="true"
+      aria-pressed="true"
+      class="text-[11px] text-[var(--accent)] hover:opacity-80 cursor-pointer px-0.5"
+      title="切换自由散步 / 定点休息"
+    >
+      🐾
+    </button>
+    <button
+      type="button"
+      id="squishy-sound-btn"
+      data-muted="true"
+      aria-pressed="false"
+      class="text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)] cursor-pointer px-0.5"
+      title="开启桌宠软萌音效（当前静音）"
+    >
+      <span class="sound-on hidden">♪</span>
+      <span class="sound-off">✕</span>
+    </button>
+    <button
+      type="button"
+      id="squishy-hide-btn"
+      class="text-[10px] font-catalog text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer px-0.5"
+      title="暂时收起桌宠"
+    >
+      –
+    </button>
+  </div>
+</aside>
+
+<button
+  type="button"
+  id="squishy-summon-btn"
+  class="hidden fixed bottom-4 right-4 z-30 glass-panel-strong rounded-full px-3 py-1.5 text-[11px] font-catalog text-[var(--accent)] shadow-md hover:border-[var(--border-strong)] cursor-pointer transition-all"
+  title="召唤桌宠出来散步"
+>
+  🐾 召唤团子
+</button>
+
+<style>
+  #squishy-sound-btn[data-muted="false"] .sound-on {
+    display: inline;
+    color: var(--accent);
+  }
+  #squishy-sound-btn[data-muted="false"] .sound-off {
+    display: none;
+  }
+  #squishy-wander-btn[data-wandering="false"] {
+    opacity: 0.45;
+  }
+</style>
+
+<script>
+  import { mountSquishyPet } from '@/lib/squishy';
+
+  const root = document.getElementById('squishy-pet-root');
+  const canvas = document.getElementById('squishy-canvas') as HTMLCanvasElement | null;
+  const bubbleEl = document.getElementById('squishy-bubble');
+  const countEl = document.getElementById('squishy-count');
+  const wanderBtn = document.getElementById('squishy-wander-btn') as HTMLButtonElement | null;
+  const soundBtn = document.getElementById('squishy-sound-btn') as HTMLButtonElement | null;
+  const hideBtn = document.getElementById('squishy-hide-btn') as HTMLButtonElement | null;
+  const summonBtn = document.getElementById('squishy-summon-btn') as HTMLButtonElement | null;
+
+  if (root && canvas && countEl && soundBtn && wanderBtn && hideBtn && summonBtn) {
+    mountSquishyPet({
+      root,
+      canvas,
+      bubbleEl,
+      countEl,
+      wanderBtn,
+      soundBtn,
+      hideBtn,
+      summonBtn,
+    });
+  }
+</script>

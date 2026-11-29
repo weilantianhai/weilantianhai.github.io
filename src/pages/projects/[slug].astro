@@ -1,0 +1,63 @@
+---
+import ProjectDetailContent from '@/components/ProjectDetailContent.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getAllProjects } from '@/lib/projects';
+import { withBase } from '@/utils/url';
+
+export function getStaticPaths() {
+  const projects = getAllProjects();
+  return projects.map((project, index) => ({
+    params: { slug: project.slug },
+    props: {
+      project,
+      prevProject: index > 0 ? projects[index - 1] : null,
+      nextProject: index < projects.length - 1 ? projects[index + 1] : null,
+    },
+  }));
+}
+
+const { project, prevProject, nextProject } = Astro.props;
+---
+
+<BaseLayout
+  title={`${project.displayName} · 作品馆 · LIGHTNING`}
+  description={project.highlightSummary}
+  activeNav="projects"
+>
+  <div class="max-w-4xl mx-auto space-y-12">
+    <div class="flex items-center justify-between gap-4 text-xs font-catalog">
+      <a href={withBase('/projects')} class="text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors">
+        ← 返回作品档案
+      </a>
+      <a href={withBase('/')} class="text-[var(--accent)] hover:underline">
+        前往 3D 展厅 ↗
+      </a>
+    </div>
+
+    <ProjectDetailContent project={project} />
+
+    <nav class="pt-8 border-t border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-4" aria-label="相邻展品">
+      {prevProject ? (
+        <a
+          href={withBase(`/projects/${prevProject.slug}`)}
+          class="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors"
+        >
+          <div class="font-catalog text-[11px] text-[var(--text-muted)]">← 上一件作品</div>
+          <div class="mt-1 font-display text-lg font-bold text-[var(--text-primary)]">{prevProject.displayName}</div>
+        </a>
+      ) : (
+        <div></div>
+      )}
+
+      {nextProject && (
+        <a
+          href={withBase(`/projects/${nextProject.slug}`)}
+          class="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors sm:text-right"
+        >
+          <div class="font-catalog text-[11px] text-[var(--text-muted)]">下一件作品 →</div>
+          <div class="mt-1 font-display text-lg font-bold text-[var(--text-primary)]">{nextProject.displayName}</div>
+        </a>
+      )}
+    </nav>
+  </div>
+</BaseLayout>

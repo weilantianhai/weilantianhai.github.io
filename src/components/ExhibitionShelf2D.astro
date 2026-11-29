@@ -1,0 +1,114 @@
+---
+import ContributionHeatmap from '@/components/ContributionHeatmap.astro';
+import PavilionEmblem from '@/components/PavilionEmblem.astro';
+import type { GitHubDataSnapshot, HallPavilionData } from '@/types/index';
+
+interface Props {
+  pavilions: HallPavilionData[];
+  snapshot: GitHubDataSnapshot;
+  showReturnTo3D?: boolean;
+}
+
+const { pavilions, snapshot, showReturnTo3D = false } = Astro.props;
+---
+
+<div class="pt-24 pb-28 px-4 sm:px-6 max-w-6xl mx-auto space-y-12">
+  <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+    <div>
+      <div class="font-catalog text-xs tracking-[0.2em] text-[var(--accent)] uppercase">
+        LIGHTNING // SWISS ARCHITECTURAL PORTAL
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
+        数字美术馆总览
+      </h1>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      {showReturnTo3D && (
+        <button
+          type="button"
+          data-switch-to-3d
+          class="hidden lg:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer"
+        >
+          进入 3D 展馆
+        </button>
+      )}
+    </div>
+  </header>
+
+  <!-- 2x2 Swiss Modular Pavilion Grid -->
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {pavilions.map((pav) => (
+      <article class="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 sm:p-7 flex flex-col justify-between gap-6 hover:border-[var(--border-strong)] transition-colors">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <div class="font-catalog text-xs tracking-[0.16em] text-[var(--accent)]">
+                {pav.indexNo} / {pav.code}
+              </div>
+              <h2 class="mt-1 font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+                {pav.title}
+              </h2>
+              <p class="mt-1 text-sm text-[var(--text-secondary)]">
+                {pav.subtitle}
+              </p>
+            </div>
+            <div class="w-11 h-11 rounded-lg bg-[var(--bg-tint)] text-[var(--accent)] flex items-center justify-center shrink-0">
+              <PavilionEmblem id={pav.id} class="w-6 h-6" />
+            </div>
+          </div>
+
+          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed">
+            {pav.summary}
+          </p>
+
+          <!-- Metrics Strip -->
+          <div class="grid grid-cols-3 gap-3 pt-2">
+            {pav.metrics.map((m) => (
+              <div class="rounded-lg bg-[var(--bg-primary)] px-3 py-2">
+                <div class="font-catalog text-[11px] text-[var(--text-muted)]">{m.label}</div>
+                <div class="font-display text-lg font-bold text-[var(--text-primary)]">{m.value}</div>
+              </div>
+            ))}
+          </div>
+
+          <!-- Live Preview Links -->
+          <ul class="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
+            {pav.previewItems.slice(0, 3).map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noopener noreferrer' : undefined}
+                  class="py-2.5 flex items-center justify-between gap-3 group"
+                >
+                  <div class="min-w-0">
+                    <span class="font-catalog text-[11px] text-[var(--accent)] mr-2">{item.kicker}</span>
+                    <span class="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                      {item.title}
+                    </span>
+                  </div>
+                  <span class="font-catalog text-xs text-[var(--text-muted)] shrink-0">{item.meta}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between">
+          <a
+            href={pav.href}
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <span>{pav.ctaLabel}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </article>
+    ))}
+  </section>
+
+  <section>
+    <ContributionHeatmap calendar={snapshot.contributions} />
+  </section>
+</div>

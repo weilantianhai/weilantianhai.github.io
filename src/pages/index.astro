@@ -1,0 +1,143 @@
+---
+import { getCollection } from 'astro:content';
+import ExhibitionHall from '@/components/ExhibitionHall.astro';
+import galleryJson from '@/data/gallery.json';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getAllProjects, getFeaturedProjects, getGitHubSnapshot } from '@/lib/projects';
+import type { GalleryPhoto, HallPavilionData } from '@/types/index';
+import { formatCatalogDate } from '@/utils/date';
+import { withBase } from '@/utils/url';
+
+const featuredProjects = getFeaturedProjects();
+const allProjects = getAllProjects();
+const snapshot = getGitHubSnapshot();
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+);
+const photos = galleryJson as GalleryPhoto[];
+
+const totalStars = allProjects.reduce((sum, p) => sum + p.stars, 0);
+const galleryCategories = Array.from(new Set(photos.map((p) => p.category)));
+const noteTagsCount = new Set(notes.flatMap((n) => n.data.tags)).size;
+const latestNoteDate = notes[0] ? formatCatalogDate(notes[0].data.pubDate).slice(0, 7) : '—';
+const latestPhotoDate = photos[0]?.date ?? '—';
+
+const pavilions: HallPavilionData[] = [
+  {
+    id: 'works',
+    indexNo: '01',
+    code: 'WORKS',
+    title: '作品馆',
+    subtitle: '项目、工具与日常折腾',
+    summary:
+      '存放已经完成或正在推进的各类项目与小工具，从灵光一现的原型到持续打磨的代码仓库。',
+    href: withBase('/projects'),
+    ctaLabel: '进入作品馆',
+    accentHex: '#5B7A94',
+    metrics: [
+      { label: '公开仓库', value: String(allProjects.length) },
+      { label: '精选收录', value: String(featuredProjects.length) },
+      { label: '累计 Star', value: String(totalStars) },
+    ],
+    previewItems: featuredProjects.slice(0, 4).map((p) => ({
+      kicker: `${p.catalogNo} · ${p.language}`,
+      title: p.displayName,
+      meta: `★ ${p.stars}`,
+      href: withBase(`/projects/${p.slug}`),
+    })),
+  },
+  {
+    id: 'notes',
+    indexNo: '02',
+    code: 'NOTES',
+    title: '笔记馆',
+    subtitle: '随笔、笔记与思考碎片',
+    summary:
+      '想到什么写什么，记录日常的思考、学习笔记、奇思妙想，以及一切值得留存的文字片段。',
+    href: withBase('/notes'),
+    ctaLabel: '进入笔记馆',
+    accentHex: '#688076',
+    metrics: [
+      { label: '已写篇目', value: String(notes.length) },
+      { label: '话题标签', value: String(noteTagsCount) },
+      { label: '最近更新', value: latestNoteDate },
+    ],
+    previewItems: notes.slice(0, 4).map((n) => ({
+      kicker: `${n.data.catalogNo} · ${n.data.category}`,
+      title: n.data.title,
+      meta: formatCatalogDate(n.data.pubDate),
+      href: withBase(`/notes/${n.id}`),
+    })),
+  },
+  {
+    id: 'gallery',
+    indexNo: '03',
+    code: 'GALLERY',
+    title: '光影馆',
+    subtitle: '绘画、摄影与喜欢的画面',
+    summary:
+      '收录自己画的图、日常随手拍下的光影瞬间，以及一路收集保存下来的视觉灵感。',
+    href: withBase('/gallery'),
+    ctaLabel: '进入光影馆',
+    accentHex: '#5D838E',
+    metrics: [
+      { label: '馆藏画面', value: String(photos.length) },
+      { label: '分区', value: String(galleryCategories.length) },
+      { label: '最新收录', value: latestPhotoDate },
+    ],
+    previewItems: photos.slice(0, 4).map((photo, idx) => ({
+      kicker: `0${idx + 1} · ${photo.category}`,
+      title: photo.title,
+      meta: photo.date,
+      href: withBase('/gallery'),
+    })),
+  },
+  {
+    id: 'about',
+    indexNo: '04',
+    code: 'ABOUT',
+    title: '关于',
+    subtitle: 'Lightning · 个人角落与近况',
+    summary:
+      '关于我、平时在做的事、近一年的代码提交记录，以及找到我的方式。',
+    href: withBase('/about'),
+    ctaLabel: '查看关于页',
+    accentHex: '#8C7668',
+    metrics: [
+      { label: '年度提交', value: String(snapshot.contributions.totalContributions) },
+      { label: '公开仓库', value: String(snapshot.profile.publicRepos) },
+      { label: 'Followers', value: String(snapshot.profile.followers) },
+    ],
+    previewItems: [
+      {
+        kicker: 'PROFILE',
+        title: '关于 Lightning 与个人简介',
+        meta: '详情',
+        href: withBase('/about'),
+      },
+      {
+        kicker: 'GITHUB',
+        title: `访问 @${snapshot.username} GitHub 主页`,
+        meta: `${snapshot.profile.publicRepos} Repos`,
+        href: snapshot.profile.htmlUrl,
+        external: true,
+      },
+      {
+        kicker: 'ARCHIVE',
+        title: '浏览全部 GitHub 仓库与年度贡献热力图',
+        meta: `${snapshot.contributions.totalContributions} 次`,
+        href: withBase('/projects'),
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="LIGHTNING — 个人博客与数字美术馆"
+  description="Lightning (weilantianhai) 的莫兰迪色系个人博客与 3D 数字美术馆。"
+  fullViewport={true}
+  activeNav="hall"
+>
+  <ExhibitionHall pavilions={pavilions} snapshot={snapshot} />
+</BaseLayout>

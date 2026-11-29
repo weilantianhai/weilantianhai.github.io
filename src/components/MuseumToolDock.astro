@@ -1,0 +1,811 @@
+---
+import { ACCENT_LIST } from '@/lib/accent';
+import { SOUNDSCAPE_PRESETS } from '@/lib/ambient-audio';
+
+interface Props {
+  isHall?: boolean;
+}
+
+const { isHall = false } = Astro.props;
+---
+
+<div
+  id="museum-tool-dock-root"
+  data-is-hall={isHall ? 'true' : 'false'}
+  class="select-none"
+>
+  <!-- Right-Edge Floating Frosted Glass Tool Dock -->
+  <aside
+    id="museum-tool-dock"
+    aria-label="美术馆悬浮工具栏"
+    class="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 frosted-plaque rounded-2xl p-1.5 flex flex-col items-center gap-1.5 shadow-md transition-opacity duration-200"
+  >
+    <!-- 1. Music & Ambient Soundscape -->
+    <button
+      type="button"
+      id="dock-sound-btn"
+      aria-expanded="false"
+      aria-controls="dock-sound-popover"
+      title="展厅音乐《使一颗心免于哀伤》与声景控制器"
+      class="btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </svg>
+      <span
+        id="dock-sound-dot"
+        class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse"
+      ></span>
+    </button>
+
+    <!-- 2. Morandi Pigment Studio -->
+    <button
+      type="button"
+      id="dock-pigment-btn"
+      aria-expanded="false"
+      aria-controls="dock-pigment-popover"
+      title="莫兰迪矿物色釉调色盘"
+      class="btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
+    >
+      <span
+        class="w-4 h-4 rounded-full border-2 border-[var(--border-hairline)] shadow-inner transition-colors"
+        style="background-color: var(--accent);"
+      ></span>
+    </button>
+
+    <!-- 3. Museum Admission Ticket -->
+    <button
+      type="button"
+      id="dock-ticket-btn"
+      title="展厅参观纪念票（可盖章与导出 PNG）"
+      class="btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+        <path d="M13 5v2M13 17v2M13 11v2" />
+      </svg>
+    </button>
+
+    <div class="w-5 h-px bg-[var(--border-hairline)] my-0.5"></div>
+
+    {isHall ? (
+      <button
+        type="button"
+        id="dock-autotour-btn"
+        aria-pressed="false"
+        title="开启 / 暂停自动巡展漫游（7.5s 自动切换展区）"
+        class="btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
+      >
+        <svg id="dock-tour-play-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4" />
+        </svg>
+        <svg id="dock-tour-pause-icon" class="hidden w-4 h-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" />
+          <rect x="14" y="4" width="4" height="16" />
+        </svg>
+        <span
+          id="dock-autotour-dot"
+          class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse"
+        ></span>
+      </button>
+    ) : (
+      <button
+        type="button"
+        id="dock-scroll-btn"
+        title="阅读进度 · 点击返回顶部"
+        class="btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
+      >
+        <svg class="w-7 h-7 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+          <circle
+            cx="18"
+            cy="18"
+            r="14"
+            fill="none"
+            stroke="var(--border-hairline)"
+            stroke-width="2.4"
+          />
+          <circle
+            id="dock-scroll-ring"
+            cx="18"
+            cy="18"
+            r="14"
+            fill="none"
+            stroke="var(--accent)"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-dasharray="87.96"
+            stroke-dashoffset="87.96"
+          />
+        </svg>
+        <span class="absolute font-catalog text-[11px] font-bold leading-none">↑</span>
+      </button>
+    )}
+  </aside>
+
+  <!-- Popover: NetEase Music & Ambient Soundscape (uses opacity/visibility so active audio iframes stay alive) -->
+  <div
+    id="dock-sound-popover"
+    role="dialog"
+    aria-hidden="true"
+    aria-label="音乐与展厅声景"
+    class="invisible opacity-0 pointer-events-none fixed right-16 sm:right-20 top-1/2 -translate-y-1/2 z-40 w-80 max-h-[84vh] overflow-y-auto glass-panel-strong rounded-2xl p-4 shadow-2xl space-y-3 transition-all duration-200"
+  >
+    <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5 gap-2">
+      <div>
+        <div class="font-catalog text-[10px] tracking-[0.16em] text-[var(--accent)] uppercase">
+          GALLERY BGM & SOUNDSCAPE
+        </div>
+        <div class="text-xs font-semibold text-[var(--text-primary)]">展厅背景音乐与声景</div>
+      </div>
+      <a
+        id="netease-direct-link"
+        href="https://music.163.com/#/song?id=2155422573"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-catalog text-[10px] text-[var(--accent)] hover:underline whitespace-nowrap shrink-0"
+      >
+        网易云主页 ↗
+      </a>
+    </div>
+
+    <!-- Primary Track: NetEase Outchain《使一颗心免于哀伤》 -->
+    <div class="space-y-2">
+      <div class="space-y-0.5">
+        <div id="netease-track-title" class="text-xs font-bold text-[var(--text-primary)]">
+          ♪ 《使一颗心免于哀伤》
+        </div>
+        <div id="netease-track-sub" class="font-catalog text-[10px] text-[var(--text-muted)]">
+          知更鸟 · HOYO-MiX · Chevy
+        </div>
+      </div>
+
+      <div id="netease-iframe-slot" class="rounded-lg overflow-hidden bg-[var(--bg-primary)]">
+        <iframe
+          id="netease-outchain-frame"
+          title="网易云音乐外链播放器 · 使一颗心免于哀伤"
+          class="block w-full border-0"
+          height="86"
+          allow="autoplay"
+          src="https://music.163.com/outchain/player?type=2&id=2155422573&auto=1&height=66"
+        ></iframe>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <input
+          id="netease-song-id"
+          type="text"
+          value="2155422573"
+          placeholder="网易云单曲 ID（默认 2155422573）"
+          aria-label="网易云单曲 ID"
+          class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] font-catalog text-[11px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-strong)]"
+        />
+        <button
+          type="button"
+          id="netease-apply-id-btn"
+          class="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-white text-[10px] font-catalog whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          切换
+        </button>
+        <label
+          for="local-bgm-input"
+          class="px-2 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--border-strong)] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          title="从本机选取 MP3 / FLAC 直接循环播放"
+        >
+          本地音频
+        </label>
+        <input id="local-bgm-input" type="file" accept="audio/*" class="hidden" />
+      </div>
+
+      <div id="local-audio-wrap" class="hidden space-y-1">
+        <div id="local-audio-name" class="font-catalog text-[10px] text-[var(--accent)] truncate"></div>
+        <audio id="local-audio-player" controls loop class="w-full h-8"></audio>
+      </div>
+    </div>
+
+    <!-- Ambient Soundscapes -->
+    <div class="pt-2.5 border-t border-[var(--border-hairline)] space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-catalog text-[10px] tracking-[0.12em] text-[var(--text-muted)] uppercase">
+          环境声景 / AMBIENT
+        </span>
+        <button
+          type="button"
+          id="sound-master-toggle"
+          class="px-2.5 py-1 rounded-lg font-catalog text-[11px] whitespace-nowrap shrink-0 border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] cursor-pointer transition-colors"
+        >
+          已静音 · 开启
+        </button>
+      </div>
+
+      <div class="space-y-1">
+        <div class="flex items-center justify-between font-catalog text-[10px] text-[var(--text-muted)]">
+          <span>AMBIENT VOLUME / 声景音量</span>
+          <span id="sound-vol-label">36%</span>
+        </div>
+        <input
+          id="sound-volume-slider"
+          type="range"
+          min="0.05"
+          max="1"
+          step="0.05"
+          value="0.36"
+          aria-label="调节声景与本地音频音量"
+          class="w-full h-1.5 rounded-lg appearance-none bg-[var(--border-hairline)] accent-[var(--accent)] cursor-pointer"
+        />
+      </div>
+
+      <div class="space-y-1.5">
+        {SOUNDSCAPE_PRESETS.map((preset) => (
+          <button
+            type="button"
+            data-sound-preset={preset.id}
+            class="w-full text-left px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/60 hover:border-[var(--border-strong)] transition-colors cursor-pointer flex items-center justify-between gap-2"
+          >
+            <div>
+              <div class="text-xs font-medium text-[var(--text-primary)]">{preset.nameZh}</div>
+              <div class="font-catalog text-[10px] text-[var(--text-muted)]">{preset.subtitleEn}</div>
+            </div>
+            <span class="sound-preset-check hidden font-catalog text-[11px] text-[var(--accent)] font-bold">●</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <!-- Popover: Morandi Pigment Studio -->
+  <div
+    id="dock-pigment-popover"
+    role="dialog"
+    aria-label="莫兰迪矿物色釉调色盘"
+    class="hidden fixed right-16 sm:right-20 top-1/2 -translate-y-1/2 z-40 w-64 glass-panel-strong rounded-2xl p-4 shadow-2xl space-y-3"
+  >
+    <div class="border-b border-[var(--border-hairline)] pb-2.5">
+      <div class="font-catalog text-[10px] tracking-[0.16em] text-[var(--accent)] uppercase">
+        MORANDI PIGMENT STUDIO
+      </div>
+      <div class="text-xs font-semibold text-[var(--text-primary)]">莫兰迪矿物色釉调色盘</div>
+    </div>
+
+    <div class="space-y-1.5">
+      {ACCENT_LIST.map((preset) => (
+        <button
+          type="button"
+          data-accent-option={preset.id}
+          class="w-full text-left px-3 py-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/60 hover:border-[var(--border-strong)] transition-colors cursor-pointer flex items-center justify-between gap-2"
+        >
+          <div class="flex items-center gap-2.5">
+            <span
+              class="w-4 h-4 rounded-full shrink-0 border border-black/10"
+              style={`background-color: ${preset.lightHex};`}
+            ></span>
+            <div>
+              <div class="text-xs font-medium text-[var(--text-primary)]">{preset.nameZh}</div>
+              <div class="font-catalog text-[10px] text-[var(--text-muted)]">{preset.pigmentCode}</div>
+            </div>
+          </div>
+          <span class="accent-check hidden font-catalog text-xs text-[var(--accent)] font-bold">✓</span>
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <!-- Modal: Museum Admission Ticket -->
+  <div
+    id="dock-ticket-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-label="LIGHTNING 美术陈列馆参观纪念票"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+  >
+    <div id="dock-ticket-backdrop" class="fixed inset-0 bg-slate-950/55 backdrop-blur-sm"></div>
+
+    <div class="relative z-10 w-full max-w-2xl space-y-4">
+      <div class="glass-panel-strong rounded-2xl overflow-hidden shadow-2xl border border-[var(--border-hairline)]">
+        <div class="h-2.5 w-full bg-[var(--accent)] transition-colors"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-[1fr_200px]">
+          <div class="p-5 sm:p-6 swiss-grid-bg space-y-4 border-b sm:border-b-0 sm:border-r border-dashed border-[var(--border-hairline)]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-catalog text-[10px] tracking-[0.18em] text-[var(--accent)] uppercase font-semibold">
+                SWISS FINE ART MUSEUM · ADMISSION
+              </span>
+              <span class="font-catalog text-[10px] text-[var(--text-muted)]">
+                ZÜRICH / SHANGHAI
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+                LIGHTNING 美术陈列馆
+              </h3>
+              <p class="mt-1 text-xs text-[var(--text-secondary)]">
+                常设展区：01 作品馆 · 02 笔记馆 · 03 光影馆 · 04 关于
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-[0.9fr_0.95fr_1.35fr] gap-2 pt-3 border-t border-[var(--border-hairline)]">
+              <div>
+                <div class="font-catalog text-[9px] text-[var(--text-muted)] uppercase">Serial</div>
+                <div id="ticket-serial-text" class="font-catalog text-xs font-bold text-[var(--text-primary)] whitespace-nowrap">
+                  NO. 2611-042
+                </div>
+              </div>
+              <div>
+                <div class="font-catalog text-[9px] text-[var(--text-muted)] uppercase">Beijing Date</div>
+                <div id="ticket-date-text" class="font-catalog text-xs font-bold text-[var(--text-primary)] whitespace-nowrap">
+                  2026-11-28
+                </div>
+              </div>
+              <div>
+                <div class="font-catalog text-[9px] text-[var(--text-muted)] uppercase">Pigment</div>
+                <div id="ticket-pigment-text" class="font-catalog text-xs font-bold text-[var(--accent)] whitespace-nowrap">
+                  MB 01
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-1 flex items-center justify-between gap-3">
+              <div class="flex items-end gap-[3px] h-5 opacity-75" aria-hidden="true">
+                <span class="w-[3px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[1px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[4px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[2px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[1px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[4px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[2px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[3px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[1px] h-5 bg-[var(--text-primary)]"></span>
+                <span class="w-[4px] h-5 bg-[var(--text-primary)]"></span>
+              </div>
+              <span class="font-catalog text-[10px] text-[var(--text-muted)]">CURATED BY WEILANTIANHAI</span>
+            </div>
+          </div>
+
+          <div class="p-5 bg-[var(--bg-tint)] flex flex-col items-center justify-between gap-4">
+            <div class="w-full space-y-1">
+              <div class="font-catalog text-[10px] tracking-[0.16em] text-[var(--accent)] font-semibold">
+                STUB / 存根
+              </div>
+              <div id="ticket-stub-serial" class="font-catalog text-sm font-bold text-[var(--text-primary)]">
+                NO. 2611-042
+              </div>
+              <div class="font-catalog text-[10px] text-[var(--text-muted)]">ZONE BAY 01—04</div>
+            </div>
+
+            <div
+              id="ticket-stamp-seal"
+              class="w-28 h-28 rounded-full border-2 border-dashed border-[var(--text-muted)]/50 flex flex-col items-center justify-center text-center -rotate-12 transition-all duration-300"
+            >
+              <span id="ticket-stamp-kicker" class="font-catalog text-[8px] tracking-widest text-[var(--text-muted)] uppercase">
+                UNSTAMPED
+              </span>
+              <span id="ticket-stamp-main" class="mt-0.5 text-xs font-bold text-[var(--text-muted)]">
+                待盖纪念章
+              </span>
+              <span id="ticket-stamp-date" class="mt-0.5 font-catalog text-[9px] text-[var(--text-muted)]"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 glass-panel-strong rounded-xl px-4 py-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="ticket-stamp-btn"
+            class="btn-tactile px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
+          >
+            加盖观展纪念章
+          </button>
+          <button
+            type="button"
+            id="ticket-download-btn"
+            class="btn-tactile px-3.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+          >
+            下载 PNG 纪念票
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="ticket-close-btn"
+          class="btn-tactile px-3 py-1.5 rounded-lg font-catalog text-xs border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+        >
+          关闭 ESC
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #ticket-stamp-seal.is-stamped {
+    border-style: solid;
+    border-width: 3px;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 3px var(--bg-tint), 0 0 0 1px var(--accent);
+    animation: ticket-stamp-slam 0.36s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+
+  #ticket-stamp-seal.is-stamped #ticket-stamp-kicker,
+  #ticket-stamp-seal.is-stamped #ticket-stamp-main,
+  #ticket-stamp-seal.is-stamped #ticket-stamp-date {
+    color: var(--accent);
+  }
+
+  @keyframes ticket-stamp-slam {
+    0% {
+      transform: scale(1.65) rotate(-24deg);
+      opacity: 0.35;
+    }
+    70% {
+      transform: scale(0.92) rotate(-10deg);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1) rotate(-12deg);
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  import { ACCENT_PRESETS, getAccentId, onAccentChange, setAccent, type AccentId } from '@/lib/accent';
+  import {
+    getSoundscapeState,
+    onSoundscapeChange,
+    pauseForExternalAudio,
+    setSoundscapeVolume,
+    toggleSoundscape,
+    type SoundscapeMode,
+  } from '@/lib/ambient-audio';
+  import { downloadMuseumTicketPng, getTicketState, stampTicket } from '@/lib/ticket-generator';
+
+  const root = document.getElementById('museum-tool-dock-root');
+  const isHall = root?.dataset.isHall === 'true';
+
+  const soundBtn = document.getElementById('dock-sound-btn');
+  const soundDot = document.getElementById('dock-sound-dot');
+  const soundPopover = document.getElementById('dock-sound-popover');
+  const soundMasterToggle = document.getElementById('sound-master-toggle');
+  const soundVolumeSlider = document.getElementById('sound-volume-slider') as HTMLInputElement | null;
+  const soundVolLabel = document.getElementById('sound-vol-label');
+  const soundPresetBtns = document.querySelectorAll<HTMLButtonElement>('[data-sound-preset]');
+
+  const neteaseIframeSlot = document.getElementById('netease-iframe-slot');
+  const neteaseSongIdInput = document.getElementById('netease-song-id') as HTMLInputElement | null;
+  const neteaseApplyBtn = document.getElementById('netease-apply-id-btn');
+  const neteaseDirectLink = document.getElementById('netease-direct-link') as HTMLAnchorElement | null;
+  const neteaseTrackTitle = document.getElementById('netease-track-title');
+  const neteaseTrackSub = document.getElementById('netease-track-sub');
+
+  const localBgmInput = document.getElementById('local-bgm-input') as HTMLInputElement | null;
+  const localAudioWrap = document.getElementById('local-audio-wrap');
+  const localAudioName = document.getElementById('local-audio-name');
+  const localAudioPlayer = document.getElementById('local-audio-player') as HTMLAudioElement | null;
+
+  const pigmentBtn = document.getElementById('dock-pigment-btn');
+  const pigmentPopover = document.getElementById('dock-pigment-popover');
+  const accentOptionBtns = document.querySelectorAll<HTMLButtonElement>('[data-accent-option]');
+
+  const ticketBtn = document.getElementById('dock-ticket-btn');
+  const ticketModal = document.getElementById('dock-ticket-modal');
+  const ticketBackdrop = document.getElementById('dock-ticket-backdrop');
+  const ticketCloseBtn = document.getElementById('ticket-close-btn');
+  const ticketStampBtn = document.getElementById('ticket-stamp-btn');
+  const ticketDownloadBtn = document.getElementById('ticket-download-btn');
+  const ticketSerialText = document.getElementById('ticket-serial-text');
+  const ticketStubSerial = document.getElementById('ticket-stub-serial');
+  const ticketDateText = document.getElementById('ticket-date-text');
+  const ticketPigmentText = document.getElementById('ticket-pigment-text');
+  const ticketStampSeal = document.getElementById('ticket-stamp-seal');
+  const ticketStampKicker = document.getElementById('ticket-stamp-kicker');
+  const ticketStampMain = document.getElementById('ticket-stamp-main');
+  const ticketStampDate = document.getElementById('ticket-stamp-date');
+
+  const autoTourBtn = document.getElementById('dock-autotour-btn');
+  const tourPlayIcon = document.getElementById('dock-tour-play-icon');
+  const tourPauseIcon = document.getElementById('dock-tour-pause-icon');
+  const autoTourDot = document.getElementById('dock-autotour-dot');
+
+  const scrollBtn = document.getElementById('dock-scroll-btn');
+  const scrollRing = document.getElementById('dock-scroll-ring') as SVGCircleElement | null;
+
+  let soundOpen = false;
+
+  function setSoundPopoverOpen(open: boolean) {
+    soundOpen = open;
+    if (!soundPopover) return;
+    soundPopover.classList.toggle('invisible', !open);
+    soundPopover.classList.toggle('opacity-0', !open);
+    soundPopover.classList.toggle('pointer-events-none', !open);
+    soundPopover.setAttribute('aria-hidden', String(!open));
+    soundBtn?.setAttribute('aria-expanded', String(open));
+  }
+
+  function closePopovers() {
+    const wasOpen = soundOpen || !pigmentPopover?.classList.contains('hidden');
+    setSoundPopoverOpen(false);
+    pigmentPopover?.classList.add('hidden');
+    pigmentBtn?.setAttribute('aria-expanded', 'false');
+    if (wasOpen) {
+      window.dispatchEvent(new CustomEvent('lightning:dock-popover', { detail: { open: false } }));
+    }
+  }
+
+  function togglePopover(which: 'sound' | 'pigment') {
+    const wasOpen = which === 'sound' ? soundOpen : !pigmentPopover?.classList.contains('hidden');
+    closePopovers();
+    if (!wasOpen) {
+      if (which === 'sound') {
+        setSoundPopoverOpen(true);
+      } else {
+        pigmentPopover?.classList.remove('hidden');
+        pigmentBtn?.setAttribute('aria-expanded', 'true');
+      }
+      window.dispatchEvent(new CustomEvent('lightning:dock-popover', { detail: { open: true } }));
+    }
+  }
+
+  const DEFAULT_NETEASE_ID = '2155422573';
+
+  // 1. Music & Ambient Soundscape UI sync
+  function syncSoundUI() {
+    const state = getSoundscapeState();
+    const activeExternal = Boolean(localAudioPlayer && !localAudioPlayer.paused);
+
+    soundDot?.classList.toggle('hidden', !state.playing && !activeExternal);
+
+    if (soundMasterToggle) {
+      soundMasterToggle.textContent = state.playing ? '播放中 · 静音' : '已静音 · 开启';
+      soundMasterToggle.classList.toggle('text-[var(--accent)]', state.playing);
+      soundMasterToggle.classList.toggle('border-[var(--border-strong)]', state.playing);
+    }
+    if (soundVolumeSlider) {
+      soundVolumeSlider.value = String(state.volume);
+    }
+    if (soundVolLabel) {
+      soundVolLabel.textContent = `${Math.round(state.volume * 100)}%`;
+    }
+    soundPresetBtns.forEach((btn) => {
+      const isMatch = btn.dataset.soundPreset === state.mode && state.playing;
+      btn.classList.toggle('border-[var(--border-strong)]', btn.dataset.soundPreset === state.mode);
+      const check = btn.querySelector('.sound-preset-check');
+      check?.classList.toggle('hidden', !isMatch);
+    });
+  }
+
+  syncSoundUI();
+  onSoundscapeChange(() => syncSoundUI());
+
+  soundBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePopover('sound');
+  });
+
+  soundMasterToggle?.addEventListener('click', () => {
+    if (localAudioPlayer && !localAudioPlayer.paused) {
+      localAudioPlayer.pause();
+    }
+    toggleSoundscape();
+  });
+
+  soundPresetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.soundPreset as SoundscapeMode | undefined;
+      if (mode) {
+        if (localAudioPlayer && !localAudioPlayer.paused) localAudioPlayer.pause();
+        toggleSoundscape(mode);
+      }
+    });
+  });
+
+  soundVolumeSlider?.addEventListener('input', () => {
+    const v = Number(soundVolumeSlider.value);
+    setSoundscapeVolume(v);
+    if (localAudioPlayer) localAudioPlayer.volume = v;
+  });
+
+  function mountNeteaseIframe(songIdRaw: string) {
+    const songId = songIdRaw.replace(/[^0-9]/g, '') || DEFAULT_NETEASE_ID;
+    if (neteaseSongIdInput) neteaseSongIdInput.value = songId;
+    if (neteaseDirectLink) {
+      neteaseDirectLink.href = `https://music.163.com/#/song?id=${songId}`;
+    }
+    if (neteaseTrackTitle) {
+      neteaseTrackTitle.textContent =
+        songId === DEFAULT_NETEASE_ID ? '♪ 《使一颗心免于哀伤》' : `♪ 网易云单曲 #${songId}`;
+    }
+    if (neteaseTrackSub) {
+      neteaseTrackSub.textContent =
+        songId === DEFAULT_NETEASE_ID ? '知更鸟 · HOYO-MiX · Chevy' : 'NETEASE CLOUD MUSIC OUTCHAIN';
+    }
+    if (!neteaseIframeSlot) return;
+    pauseForExternalAudio();
+    if (localAudioPlayer && !localAudioPlayer.paused) localAudioPlayer.pause();
+
+    const frame = document.createElement('iframe');
+    frame.id = 'netease-outchain-frame';
+    frame.title =
+      songId === DEFAULT_NETEASE_ID
+        ? '网易云音乐外链播放器 · 使一颗心免于哀伤'
+        : `网易云音乐外链播放器 · #${songId}`;
+    frame.setAttribute('frameborder', 'no');
+    frame.setAttribute('border', '0');
+    frame.setAttribute('marginwidth', '0');
+    frame.setAttribute('marginheight', '0');
+    frame.width = '100%';
+    frame.height = '86';
+    frame.allow = 'autoplay';
+    frame.src = `https://music.163.com/outchain/player?type=2&id=${songId}&auto=1&height=66`;
+    neteaseIframeSlot.replaceChildren(frame);
+    syncSoundUI();
+  }
+
+  neteaseApplyBtn?.addEventListener('click', () => {
+    mountNeteaseIframe(neteaseSongIdInput?.value || DEFAULT_NETEASE_ID);
+  });
+
+  neteaseSongIdInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      mountNeteaseIframe(neteaseSongIdInput.value || DEFAULT_NETEASE_ID);
+    }
+  });
+
+  let localAudioUrl = '';
+  localBgmInput?.addEventListener('change', () => {
+    const file = localBgmInput.files?.[0];
+    if (!file || !localAudioPlayer || !localAudioWrap) return;
+    if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+    localAudioUrl = URL.createObjectURL(file);
+    pauseForExternalAudio();
+
+    localAudioPlayer.src = localAudioUrl;
+    localAudioPlayer.volume = Number(soundVolumeSlider?.value || '0.36');
+    localAudioWrap.classList.remove('hidden');
+    if (localAudioName) localAudioName.textContent = `正在播放：${file.name}`;
+    void localAudioPlayer.play().then(() => syncSoundUI()).catch(() => {});
+  });
+
+  // 2. Morandi Pigment Studio UI sync
+  function syncPigmentUI(activeId: AccentId) {
+    accentOptionBtns.forEach((btn) => {
+      const isMatch = btn.dataset.accentOption === activeId;
+      btn.classList.toggle('border-[var(--border-strong)]', isMatch);
+      const check = btn.querySelector('.accent-check');
+      check?.classList.toggle('hidden', !isMatch);
+    });
+  }
+
+  syncPigmentUI(getAccentId());
+  onAccentChange(({ id }) => {
+    syncPigmentUI(id);
+    if (ticketModal && !ticketModal.classList.contains('hidden')) {
+      syncTicketUI();
+    }
+  });
+
+  pigmentBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePopover('pigment');
+  });
+
+  accentOptionBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.accentOption as AccentId | undefined;
+      if (id) setAccent(id);
+    });
+  });
+
+  // 3. Museum Admission Ticket Modal
+  function syncTicketUI() {
+    const state = getTicketState();
+    const preset = ACCENT_PRESETS[state.accentId];
+    if (ticketSerialText) ticketSerialText.textContent = state.serial;
+    if (ticketStubSerial) ticketStubSerial.textContent = state.serial;
+    if (ticketDateText) ticketDateText.textContent = state.issuedDate;
+    if (ticketPigmentText) ticketPigmentText.textContent = `${preset.pigmentCode} · ${preset.nameZh}`;
+
+    if (ticketStampSeal) {
+      ticketStampSeal.classList.toggle('is-stamped', state.stamped);
+    }
+    if (ticketStampKicker) {
+      ticketStampKicker.textContent = state.stamped ? 'CERTIFIED PASS' : 'UNSTAMPED';
+    }
+    if (ticketStampMain) {
+      ticketStampMain.textContent = state.stamped ? '观展已鉴印' : '待盖纪念章';
+    }
+    if (ticketStampDate) {
+      ticketStampDate.textContent = state.stamped ? state.stampedAt ?? state.issuedDate : '';
+    }
+    if (ticketStampBtn) {
+      ticketStampBtn.textContent = state.stamped ? '已盖纪念章（可重新鉴印）' : '加盖观展纪念章';
+    }
+  }
+
+  function setTicketModalOpen(open: boolean) {
+    if (!ticketModal) return;
+    closePopovers();
+    if (open) syncTicketUI();
+    ticketModal.classList.toggle('hidden', !open);
+    ticketModal.setAttribute('aria-hidden', String(!open));
+    window.dispatchEvent(new CustomEvent('lightning:modal-overlay', { detail: { open } }));
+  }
+
+  ticketBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setTicketModalOpen(true);
+  });
+  ticketBackdrop?.addEventListener('click', () => setTicketModalOpen(false));
+  ticketCloseBtn?.addEventListener('click', () => setTicketModalOpen(false));
+  ticketStampBtn?.addEventListener('click', () => {
+    stampTicket();
+    syncTicketUI();
+  });
+  ticketDownloadBtn?.addEventListener('click', () => {
+    downloadMuseumTicketPng();
+  });
+
+  // 4a. Hall Auto-Tour sync
+  function syncAutoTourUI(playing: boolean) {
+    autoTourBtn?.setAttribute('aria-pressed', String(playing));
+    tourPlayIcon?.classList.toggle('hidden', playing);
+    tourPauseIcon?.classList.toggle('hidden', !playing);
+    autoTourDot?.classList.toggle('hidden', !playing);
+  }
+
+  if (isHall && autoTourBtn) {
+    autoTourBtn.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('lightning:toggle-autotour'));
+    });
+    window.addEventListener('lightning:autotour-state', (e) => {
+      const detail = (e as CustomEvent<{ playing?: boolean }>).detail;
+      syncAutoTourUI(Boolean(detail?.playing));
+    });
+  }
+
+  // 4b. Content Page Circular Scroll Progress + Back-to-Top
+  if (!isHall && scrollBtn && scrollRing) {
+    const circumference = 2 * Math.PI * 14;
+    const updateScrollRing = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      scrollRing.style.strokeDashoffset = String(circumference * (1 - progress));
+      scrollBtn.title = `阅读进度 ${Math.round(progress * 100)}% · 点击返回顶部`;
+    };
+    updateScrollRing();
+    window.addEventListener('scroll', updateScrollRing, { passive: true });
+    scrollBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  // Close popovers on outside click / Escape
+  document.addEventListener('click', (e) => {
+    const target = e.target as Node | null;
+    if (!target) return;
+    if (
+      soundPopover?.contains(target) ||
+      pigmentPopover?.contains(target) ||
+      soundBtn?.contains(target) ||
+      pigmentBtn?.contains(target)
+    ) {
+      return;
+    }
+    closePopovers();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closePopovers();
+      if (ticketModal && !ticketModal.classList.contains('hidden')) {
+        setTicketModalOpen(false);
+      }
+    }
+  });
+</script>

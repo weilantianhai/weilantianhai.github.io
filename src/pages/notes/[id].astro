@@ -1,0 +1,425 @@
+---
+import { getCollection, render } from 'astro:content';
+import TableOfContents from '@/components/TableOfContents.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatCatalogDate } from '@/utils/date';
+import { estimateReadingTime } from '@/utils/reading-time';
+import { withBase } from '@/utils/url';
+
+export async function getStaticPaths() {
+  const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+  );
+
+  return notes.map((note, idx) => ({
+    params: { id: note.id },
+    props: {
+      note,
+      prevNote: idx > 0 ? notes[idx - 1] : null,
+      nextNote: idx < notes.length - 1 ? notes[idx + 1] : null,
+    },
+  }));
+}
+
+const { note, prevNote, nextNote } = Astro.props;
+const { Content, headings } = await render(note);
+const reading = estimateReadingTime(note.body ?? '');
+---
+
+<BaseLayout
+  title={`${note.data.title} · 笔记馆 · LIGHTNING`}
+  description={note.data.description}
+  activeNav="notes"
+>
+  <div class="max-w-5xl mx-auto">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4 text-xs font-catalog">
+      <a href={withBase('/notes')} class="text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors">
+        ← 返回笔记目录
+      </a>
+      {note.data.relatedProject && (
+        <a
+          href={withBase(`/projects/${note.data.relatedProject}`)}
+          class="px-3 py-1 rounded-lg bg-[var(--bg-tint)] text-[var(--accent)] font-medium hover:bg-[var(--accent)] hover:text-white transition-colors"
+        >
+          关联作品：{note.data.relatedProject} ↗
+        </a>
+      )}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-10">
+      <article class="min-w-0">
+        <header class="pb-8 border-b border-[var(--border-hairline)]">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-catalog text-[var(--text-muted)]">
+            <span class="text-[var(--accent)] font-semibold">{note.data.catalogNo}</span>
+            <span>/</span>
+            <span>{note.data.category}</span>
+            <span>·</span>
+            <span>{formatCatalogDate(note.data.pubDate)}</span>
+            <span>·</span>
+            <span>约 {reading.minutes} 分钟阅读（{reading.words} 字词）</span>
+          </div>
+
+          <h1 class="mt-4 font-display text-3xl sm:text-4xl font-bold leading-tight text-[var(--text-primary)]">
+            {note.data.title}
+          </h1>
+
+          <p class="mt-4 text-base text-[var(--text-secondary)] leading-relaxed">
+            {note.data.description}
+          </p>
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            {note.data.tags.map((tag) => (
+              <span class="font-catalog text-xs px-2.5 py-0.5 rounded-md bg-[var(--bg-tint)] text-[var(--accent)]">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        </header>
+
+        <div class="editorial-prose mt-8">
+          <Content />
+        </div>
+
+        <nav class="mt-14 pt-8 border-t border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-4" aria-label="相邻笔记">
+          {prevNote ? (
+            <a
+              href={withBase(`/notes/${prevNote.id}`)}
+              class="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors"
+            >
+              <div class="font-catalog text-[11px] text-[var(--text-muted)]">← 较新一篇</div>
+              <div class="mt-1 font-display text-base font-bold text-[var(--text-primary)]">{prevNote.data.title}</div>
+            </a>
+          ) : (
+            <div></div>
+          )}
+
+          {nextNote && (
+            <a
+              href={withBase(`/notes/${nextNote.id}`)}
+              class="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors sm:text-right"
+            >
+              <div class="font-catalog text-[11px] text-[var(--text-muted)]">较早一篇 →</div>
+              <div class="mt-1 font-display text-base font-bold text-[var(--text-primary)]">{nextNote.data.title}</div>
+            </a>
+          )}
+        </nav>
+      </article>
+
+      <TableOfContents headings={headings} />
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // Defensive fallback: upgrade any raw ```html-live pre block left by stale dev caches into a sandboxed iframe card
+  document
+    .querySelectorAll<HTMLPreElement>(
+      '.editorial-prose pre.astro-code[data-language="html-live"], .editorial-prose pre.astro-code[data-language="live-html"]'
+    )
+    .forEach((pre) => {
+      const rawCode = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      const trimmed = rawCode.trim();
+      if (!trimmed) return;
+      const isSingleUrl = /^(\/(?!\/)|https?:\/\/)\S+$/i.test(trimmed) && !trimmed.includes('<');
+
+      const card = document.createElement('div');
+      card.className = 'live-html-card not-prose';
+      card.setAttribute('data-live-html', '');
+      card.dataset.liveMode = isSingleUrl ? 'url' : 'inline';
+      if (isSingleUrl) card.dataset.liveSrc = trimmed;
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'live-html-toolbar';
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'live-html-title-wrap';
+      const dot = document.createElement('span');
+      dot.className = 'live-html-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      const badge = document.createElement('span');
+      badge.className = 'live-html-badge';
+      badge.textContent = isSingleUrl ? 'LIVE PAGE' : 'LIVE HTML';
+      const titleEl = document.createElement('span');
+      titleEl.className = 'live-html-title';
+      titleEl.textContent = '交互式网页预览';
+      titleWrap.append(dot, badge, titleEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'live-html-actions';
+
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'live-html-btn';
+      reloadBtn.setAttribute('data-live-reload', '');
+      reloadBtn.textContent = '重载';
+
+      if (!isSingleUrl) {
+        const tabs = document.createElement('div');
+        tabs.className = 'live-html-tabs';
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', '视图切换');
+
+        const previewTab = document.createElement('button');
+        previewTab.type = 'button';
+        previewTab.className = 'live-html-tab is-active';
+        previewTab.dataset.liveTab = 'preview';
+        previewTab.setAttribute('aria-selected', 'true');
+        previewTab.textContent = '预览';
+
+        const sourceTab = document.createElement('button');
+        sourceTab.type = 'button';
+        sourceTab.className = 'live-html-tab';
+        sourceTab.dataset.liveTab = 'source';
+        sourceTab.setAttribute('aria-selected', 'false');
+        sourceTab.textContent = '源码';
+        tabs.append(previewTab, sourceTab);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'live-html-btn';
+        copyBtn.setAttribute('data-live-copy', '');
+        copyBtn.textContent = '复制';
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'live-html-btn';
+        openBtn.setAttribute('data-live-open', '');
+        openBtn.textContent = '新窗口 ↗';
+
+        actions.append(tabs, reloadBtn, copyBtn, openBtn);
+      } else {
+        const openLink = document.createElement('a');
+        openLink.className = 'live-html-btn';
+        openLink.href = trimmed;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener noreferrer';
+        openLink.setAttribute('data-live-open', '');
+        openLink.textContent = '新窗口 ↗';
+        actions.append(reloadBtn, openLink);
+      }
+
+      toolbar.append(titleWrap, actions);
+
+      const previewWrap = document.createElement('div');
+      previewWrap.className = 'live-html-preview-wrap';
+      previewWrap.setAttribute('data-live-preview', '');
+      previewWrap.style.height = '480px';
+
+      const iframe = document.createElement('iframe');
+      iframe.className = 'live-html-frame';
+      iframe.title = '交互式网页预览';
+      iframe.setAttribute(
+        'sandbox',
+        isSingleUrl
+          ? 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads'
+          : 'allow-scripts allow-forms allow-modals allow-popups allow-downloads'
+      );
+      iframe.loading = 'lazy';
+      if (isSingleUrl) {
+        iframe.setAttribute('src', trimmed);
+      } else {
+        iframe.setAttribute('srcdoc', rawCode);
+      }
+      previewWrap.appendChild(iframe);
+
+      if (!isSingleUrl) {
+        const sourcePre = document.createElement('pre');
+        sourcePre.className = 'live-html-source hidden';
+        sourcePre.setAttribute('data-live-source', '');
+        const sourceCode = document.createElement('code');
+        sourceCode.textContent = rawCode;
+        sourcePre.appendChild(sourceCode);
+        card.append(toolbar, previewWrap, sourcePre);
+      } else {
+        card.append(toolbar, previewWrap);
+      }
+      pre.replaceWith(card);
+    });
+
+  const CODE_LANG_LABELS: Record<string, string> = {
+    cpp: 'C++',
+    'c++': 'C++',
+    c: 'C',
+    java: 'Java',
+    ts: 'TypeScript',
+    typescript: 'TypeScript',
+    js: 'JavaScript',
+    javascript: 'JavaScript',
+    tsx: 'TSX',
+    jsx: 'JSX',
+    py: 'Python',
+    python: 'Python',
+    go: 'Go',
+    rs: 'Rust',
+    rust: 'Rust',
+    sh: 'Shell',
+    bash: 'Shell',
+    shell: 'Shell',
+    zsh: 'Shell',
+    powershell: 'PowerShell',
+    ps1: 'PowerShell',
+    html: 'HTML',
+    css: 'CSS',
+    scss: 'SCSS',
+    json: 'JSON',
+    yaml: 'YAML',
+    yml: 'YAML',
+    sql: 'SQL',
+    md: 'Markdown',
+    markdown: 'Markdown',
+    astro: 'Astro',
+    vue: 'Vue',
+    plaintext: 'Text',
+    text: 'Text',
+    txt: 'Text',
+  };
+
+  document.querySelectorAll<HTMLPreElement>('.editorial-prose pre.astro-code').forEach((pre) => {
+    if (pre.parentElement?.classList.contains('code-block-shell')) return;
+    const shell = document.createElement('div');
+    shell.className = 'code-block-shell';
+    pre.parentNode?.insertBefore(shell, pre);
+
+    const header = document.createElement('div');
+    header.className = 'code-block-header';
+
+    const meta = document.createElement('div');
+    meta.className = 'code-block-meta';
+
+    const dots = document.createElement('span');
+    dots.className = 'code-block-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.append(
+      document.createElement('span'),
+      document.createElement('span'),
+      document.createElement('span')
+    );
+
+    const rawLang = (pre.dataset.language || '').toLowerCase();
+    const langLabel =
+      CODE_LANG_LABELS[rawLang] || (rawLang ? rawLang.toUpperCase() : 'CODE');
+    const langBadge = document.createElement('span');
+    langBadge.className = 'code-block-lang';
+    langBadge.textContent = langLabel;
+
+    const lineNodes = pre.querySelectorAll('code > .line').length;
+    const rawText = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+    const lineCount = lineNodes > 0 ? lineNodes : Math.max(1, rawText.replace(/\n$/, '').split('\n').length);
+    const linesBadge = document.createElement('span');
+    linesBadge.className = 'code-block-lines';
+    linesBadge.textContent = `${lineCount} 行`;
+
+    meta.append(dots, langBadge, linesBadge);
+
+    const actions = document.createElement('div');
+    actions.className = 'code-block-actions';
+
+    const wrapBtn = document.createElement('button');
+    wrapBtn.type = 'button';
+    wrapBtn.className = 'code-action-btn';
+    wrapBtn.setAttribute('aria-pressed', 'false');
+    wrapBtn.textContent = '换行';
+    wrapBtn.addEventListener('click', () => {
+      const wrapped = shell.classList.toggle('is-wrapped');
+      wrapBtn.classList.toggle('is-active', wrapped);
+      wrapBtn.setAttribute('aria-pressed', String(wrapped));
+      wrapBtn.textContent = wrapped ? '不换行' : '换行';
+    });
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-code-btn';
+    btn.textContent = '复制代码';
+
+    btn.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = '已复制 ✓';
+        btn.classList.add('is-copied');
+        setTimeout(() => {
+          btn.textContent = '复制代码';
+          btn.classList.remove('is-copied');
+        }, 1600);
+      } catch {
+        btn.textContent = '复制失败';
+      }
+    });
+
+    actions.append(wrapBtn, btn);
+    header.append(meta, actions);
+    shell.append(header, pre);
+  });
+
+  // Sandboxed single-page HTML preview cards inside Markdown notes
+  document.querySelectorAll<HTMLElement>('[data-live-html]').forEach((card) => {
+    const previewWrap = card.querySelector<HTMLElement>('[data-live-preview]');
+    const sourcePre = card.querySelector<HTMLElement>('[data-live-source]');
+    const iframe = card.querySelector<HTMLIFrameElement>('iframe');
+    const tabBtns = card.querySelectorAll<HTMLButtonElement>('[data-live-tab]');
+    const reloadBtn = card.querySelector<HTMLButtonElement>('[data-live-reload]');
+    const copyBtn = card.querySelector<HTMLButtonElement>('[data-live-copy]');
+    const openBtn = card.querySelector<HTMLElement>('[data-live-open]');
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.liveTab;
+        const isSource = mode === 'source';
+        previewWrap?.classList.toggle('hidden', isSource);
+        sourcePre?.classList.toggle('hidden', !isSource);
+        tabBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+      });
+    });
+
+    reloadBtn?.addEventListener('click', () => {
+      if (!iframe) return;
+      const liveSrc = card.dataset.liveSrc || iframe.getAttribute('src');
+      if (liveSrc) {
+        iframe.setAttribute('src', 'about:blank');
+        requestAnimationFrame(() => {
+          iframe.setAttribute('src', liveSrc);
+        });
+        return;
+      }
+      const html = iframe.getAttribute('srcdoc') || '';
+      iframe.setAttribute('srcdoc', '');
+      requestAnimationFrame(() => {
+        iframe.setAttribute('srcdoc', html);
+      });
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      const html = iframe?.getAttribute('srcdoc') || sourcePre?.textContent || '';
+      try {
+        await navigator.clipboard.writeText(html);
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = '已复制 ✓';
+        setTimeout(() => {
+          copyBtn.textContent = orig;
+        }, 1600);
+      } catch {
+        copyBtn.textContent = '复制失败';
+      }
+    });
+
+    if (openBtn && openBtn.tagName !== 'A') {
+      openBtn.addEventListener('click', () => {
+        const liveSrc = card.dataset.liveSrc || iframe?.getAttribute('src');
+        if (liveSrc) {
+          window.open(liveSrc, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        const html = iframe?.getAttribute('srcdoc') || '';
+        if (!html) return;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      });
+    }
+  });
+</script>

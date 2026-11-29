@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode 49 · 字母异位词分组 交互图解</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --green-border: #bbf7d0;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 20px 16px 40px;
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header h1 { font-size: 20px; font-weight: 700; }
+    .header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .compare-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .compare-box.highlight {
+      background: var(--blue-soft);
+      border-color: var(--blue-border);
+    }
+
+    .compare-box h3 { font-size: 13.5px; margin-bottom: 4px; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .words-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .word-chip {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      transition: all 0.25s ease;
+    }
+
+    .word-chip.done {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #64748b;
+    }
+
+    .word-chip.active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateY(-3px);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.16);
+    }
+
+    .transform-bar {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--amber-border);
+      background: var(--amber-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+    }
+
+    .transform-bar.done {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: #14532d;
+      font-weight: 600;
+    }
+
+    .transform-pill {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background: #ffffff;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .buckets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      min-height: 92px;
+    }
+
+    .bucket {
+      border: 2px solid var(--blue-border);
+      border-radius: 12px;
+      background: #ffffff;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .bucket.active {
+      border-color: var(--blue);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.14);
+      transform: translateY(-2px);
+    }
+
+    .bucket.done {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .bucket-head {
+      background: var(--blue-soft);
+      padding: 6px 12px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      border-bottom: 1px solid var(--blue-border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bucket.done .bucket-head {
+      background: #dcfce7;
+      color: #15803d;
+      border-bottom-color: var(--green-border);
+    }
+
+    .bucket-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .item-tag {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: var(--ink);
+    }
+
+    .item-tag.fresh {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .empty-hint {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 24px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.primary { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+    .btn.primary:hover:not(:disabled) { background: #1d4ed8; color: #ffffff; }
+
+    .step-counter {
+      margin-left: auto;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    details {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--blue);
+      user-select: none;
+    }
+
+    pre {
+      margin-top: 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.6;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    @media (max-width: 640px) {
+      .compare { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>LeetCode 49 · 字母异位词分组（哈希表 = 分拣抽屉柜）</h1>
+        <p>核心心法：把每个单词的字母排个序当“抽屉标签”，同标签的原单词全扔进同一个抽屉！</p>
+      </div>
+      <span class="badge">时间 O(n · k log k)</span>
+    </div>
+
+    <div class="card">
+      <div class="compare">
+        <div class="compare-box">
+          <h3>第 1 题的哈希表：查东西</h3>
+          <p><code>unordered_map&lt;int, int&gt;</code><br/>一个数字对应一个下标，用来查“之前见过没”。</p>
+        </div>
+        <div class="compare-box highlight">
+          <h3>第 49 题的哈希表：按标签分组</h3>
+          <p><code>unordered_map&lt;string, vector&lt;string&gt;&gt;</code><br/>Key 是<strong>排序后的标签</strong>，Value 是<strong>装满原单词的数组（抽屉）</strong>。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">输入单词数组 strs</div>
+      <div class="words-row" id="wordsRow"></div>
+
+      <div class="transform-bar" id="transformBar">
+        <div id="stepDesc">点击「下一步」，看每个单词怎么通过排序找到自己的抽屉。</div>
+        <div class="transform-pill" id="transformPill">准备分拣</div>
+      </div>
+
+      <div class="section-label">哈希表分拣抽屉柜（Key: 排序后标签 → Value: 原单词列表）</div>
+      <div class="buckets-grid" id="bucketsGrid"></div>
+
+      <div class="controls">
+        <button class="btn" id="prevBtn" onclick="prevStep()">上一步</button>
+        <button class="btn primary" id="nextBtn" onclick="nextStep()">下一步 →</button>
+        <button class="btn" id="playBtn" onclick="togglePlay()">自动播放</button>
+        <button class="btn" onclick="resetSteps()">重置</button>
+        <span class="step-counter" id="stepCounter">0 / 0</span>
+      </div>
+    </div>
+
+    <details>
+      <summary>看懂分拣抽屉后先自己去力扣手敲！忘 C++ 语法再点我瞄一眼</summary>
+      <pre>class Solution {
+public:
+    vector&lt;vector&lt;string&gt;&gt; groupAnagrams(vector&lt;string&gt;&amp; strs) {
+        unordered_map&lt;string, vector&lt;string&gt;&gt; mp;
+        for (string&amp; s : strs) {
+            string key = s;
+            sort(key.begin(), key.end()); // 1. 复制一份并排序，造出抽屉标签
+            mp[key].push_back(s);         // 2. 把原单词塞进对应抽屉
+        }
+        vector&lt;vector&lt;string&gt;&gt; ans;
+        for (auto&amp; [k, v] : mp) {
+            ans.push_back(v);             // 3. 把每个抽屉里的数组全倒进结果
+        }
+        return ans;
+    }
+};</pre>
+    </details>
+  </div>
+
+  <script>
+    const WORDS = ["eat", "tea", "tan", "ate", "nat", "bat"];
+    const steps = [];
+    let cur = 0;
+    let timer = null;
+
+    function initSteps() {
+      const map = new Map();
+      steps.push({
+        idx: -1,
+        activeKey: null,
+        freshWord: null,
+        done: false,
+        pill: '抽屉柜初始为空',
+        desc: '准备就绪：我们要把 6 个单词按“字母组成相同”分进不同抽屉。',
+        buckets: new Map()
+      });
+
+      WORDS.forEach((w, idx) => {
+        const key = w.split('').sort().join('');
+        const isNew = !map.has(key);
+        if (isNew) map.set(key, []);
+        const nextList = [...map.get(key), w];
+        map.set(key, nextList);
+
+        const snap = new Map();
+        map.forEach((arr, k) => snap.set(k, [...arr]));
+
+        steps.push({
+          idx,
+          activeKey: key,
+          freshWord: w,
+          done: false,
+          pill: `"${w}" ──sort()──▶ key = "${key}"`,
+          desc: isNew
+            ? `拿到 "${w}"，复制一份排序得到标签 "${key}"。柜子里还没这个抽屉，新建抽屉 "${key}" 并把原词 "${w}" 放进去！`
+            : `拿到 "${w}"，排序后标签也是 "${key}"！直接拉开已有的 "${key}" 抽屉，把原词 "${w}" 塞进去！`,
+          buckets: snap
+        });
+      });
+
+      const finalSnap = new Map();
+      map.forEach((arr, k) => finalSnap.set(k, [...arr]));
+      steps.push({
+        idx: WORDS.length,
+        activeKey: null,
+        freshWord: null,
+        done: true,
+        pill: '全部 3 个抽屉打包返回！',
+        desc: '分拣完成！最后遍历一遍哈希表，把每个抽屉里的 vector<string> 塞进答案 ans 返回，搞定！',
+        buckets: finalSnap
+      });
+    }
+
+    function render() {
+      const s = steps[cur];
+      const wordsRow = document.getElementById('wordsRow');
+      wordsRow.innerHTML = '';
+      WORDS.forEach((w, i) => {
+        const el = document.createElement('div');
+        el.className = 'word-chip';
+        if (i === s.idx) el.classList.add('active');
+        else if (i < s.idx) el.classList.add('done');
+        el.textContent = `"${w}"`;
+        wordsRow.appendChild(el);
+      });
+
+      const bar = document.getElementById('transformBar');
+      bar.className = 'transform-bar' + (s.done ? ' done' : '');
+      document.getElementById('stepDesc').textContent = s.desc;
+      document.getElementById('transformPill').textContent = s.pill;
+
+      const grid = document.getElementById('bucketsGrid');
+      grid.innerHTML = '';
+      if (s.buckets.size === 0) {
+        grid.innerHTML = '<div class="empty-hint">（空抽屉柜）</div>';
+      } else {
+        s.buckets.forEach((arr, key) => {
+          const b = document.createElement('div');
+          b.className = 'bucket';
+          if (s.done) b.classList.add('done');
+          else if (key === s.activeKey) b.classList.add('active');
+
+          const itemsHtml = arr.map((item, idx) => {
+            const isFresh = !s.done && key === s.activeKey && idx === arr.length - 1;
+            return `<span class="item-tag${isFresh ? ' fresh' : ''}">"${item}"</span>`;
+          }).join('');
+
+          b.innerHTML = `
+            <div class="bucket-head"><span>抽屉 "${key}"</span><span>${arr.length} 词</span></div>
+            <div class="bucket-body">${itemsHtml}</div>
+          `;
+          grid.appendChild(b);
+        });
+      }
+
+      document.getElementById('prevBtn').disabled = cur === 0;
+      document.getElementById('nextBtn').disabled = cur === steps.length - 1;
+      document.getElementById('stepCounter').textContent = `${cur} / ${steps.length - 1}`;
+    }
+
+    function stopPlay() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        document.getElementById('playBtn').textContent = '自动播放';
+      }
+    }
+
+    function nextStep() {
+      if (cur < steps.length - 1) { cur++; render(); }
+      else stopPlay();
+    }
+
+    function prevStep() {
+      stopPlay();
+      if (cur > 0) { cur--; render(); }
+    }
+
+    function togglePlay() {
+      if (timer) { stopPlay(); return; }
+      if (cur === steps.length - 1) cur = 0;
+      document.getElementById('playBtn').textContent = '暂停';
+      timer = setInterval(() => {
+        if (cur < steps.length - 1) { cur++; render(); }
+        else stopPlay();
+      }, 1150);
+    }
+
+    function resetSteps() {
+      stopPlay();
+      cur = 0;
+      render();
+    }
+
+    initSteps();
+    render();
+  </script>
+</body>
+</html>

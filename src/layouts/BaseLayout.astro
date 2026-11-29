@@ -1,0 +1,194 @@
+---
+import { getCollection } from 'astro:content';
+import BeijingClock from '@/components/BeijingClock.astro';
+import CommandPalette from '@/components/CommandPalette.astro';
+import MuseumToolDock from '@/components/MuseumToolDock.astro';
+import Navbar from '@/components/Navbar.astro';
+import SquishyToy from '@/components/SquishyToy.astro';
+import { getFeaturedProjects } from '@/lib/projects';
+import '@/styles/global.css';
+import type { SlashCommandItem } from '@/types/index';
+import { withBase } from '@/utils/url';
+
+interface Props {
+  title: string;
+  description?: string;
+  fullViewport?: boolean;
+  activeNav?: 'hall' | 'projects' | 'notes' | 'gallery' | 'about';
+}
+
+const {
+  title,
+  description = 'Lightning (weilantianhai) 的莫兰迪色系个人博客与数字美术馆',
+  fullViewport = false,
+  activeNav = 'hall',
+} = Astro.props;
+
+const projects = getFeaturedProjects();
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+);
+
+const commandItems: SlashCommandItem[] = [
+  {
+    id: 'nav-hall',
+    command: '/hall',
+    label: '3D 空间展厅',
+    description: '回到首页四大分馆空间导览大厅',
+    category: '导航',
+    href: withBase('/'),
+    keywords: ['home', '3d', 'exhibition', 'index'],
+  },
+  {
+    id: 'nav-projects',
+    command: '/projects',
+    label: '作品馆',
+    description: '浏览 GitHub 仓库清单与贡献热力图',
+    category: '导航',
+    href: withBase('/projects'),
+    keywords: ['repos', 'github', 'works', 'heatmap'],
+  },
+  {
+    id: 'nav-notes',
+    command: '/notes',
+    label: '笔记馆',
+    description: '阅读随笔、学习笔记与日常记录',
+    category: '导航',
+    href: withBase('/notes'),
+    keywords: ['blog', 'markdown', 'writing', 'articles'],
+  },
+  {
+    id: 'nav-gallery',
+    command: '/gallery',
+    label: '光影馆',
+    description: '浏览绘画作品、摄影作品与收藏画面',
+    category: '导航',
+    href: withBase('/gallery'),
+    keywords: ['photos', 'paintings', 'images', 'photography'],
+  },
+  {
+    id: 'nav-about',
+    command: '/about',
+    label: '关于 Lightning',
+    description: '个人简介与 GitHub 近况',
+    category: '导航',
+    href: withBase('/about'),
+    keywords: ['weilantianhai', 'bio', 'colophon'],
+  },
+  {
+    id: 'act-theme',
+    command: '/theme',
+    label: '切换展厅视觉主题',
+    description: '在「莫兰迪日间画廊」与「暮蓝画室」之间平滑切换',
+    category: '动作',
+    action: 'toggle-theme',
+    keywords: ['dark', 'light', 'mode', 'morandi', 'blueprint'],
+  },
+  ...projects.map((p) => ({
+    id: `proj-${p.slug}`,
+    command: `/${p.slug}`,
+    label: `${p.catalogNo} · ${p.displayName}`,
+    description: p.subtitle,
+    category: '展品' as const,
+    href: withBase(`/projects/${p.slug}`),
+    keywords: [p.repo, p.language, ...p.customTags],
+  })),
+  ...notes.map((n) => ({
+    id: `note-${n.id}`,
+    command: `/${n.data.catalogNo.toLowerCase()}`,
+    label: n.data.title,
+    description: n.data.description,
+    category: '笔记' as const,
+    href: withBase(`/notes/${n.id}`),
+    keywords: n.data.tags,
+  })),
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/jpeg" href={withBase('/avatar.jpg')} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (function () {
+        var theme = 'swiss-light';
+        try {
+          var saved = localStorage.getItem('lightning-theme');
+          theme = saved === 'blueprint-dark' ? 'blueprint-dark' : 'swiss-light';
+        } catch (e) {
+          theme = 'swiss-light';
+        }
+        document.documentElement.dataset.theme = theme;
+
+        var presets = {
+          klein: {
+            l: '#5b7a94', d: '#91afc6',
+            ls: 'rgba(91, 122, 148, 0.11)', ds: 'rgba(145, 175, 198, 0.16)',
+            lb: 'rgba(91, 122, 148, 0.36)', db: 'rgba(145, 175, 198, 0.42)',
+            lh: ['#ced9e2', '#9db4c6', '#6f8ea8', '#49667e'],
+            dh: ['#2c3a47', '#42596d', '#67849e', '#91afc6']
+          },
+          cerulean: {
+            l: '#5d838e', d: '#90b8c3',
+            ls: 'rgba(93, 131, 142, 0.11)', ds: 'rgba(144, 184, 195, 0.16)',
+            lb: 'rgba(93, 131, 142, 0.36)', db: 'rgba(144, 184, 195, 0.42)',
+            lh: ['#d2e0e3', '#a0bcc4', '#6d94a0', '#486a74'],
+            dh: ['#27383e', '#3c5861', '#658b97', '#90b8c3']
+          },
+          prussian: {
+            l: '#8c7668', d: '#bda799',
+            ls: 'rgba(140, 118, 104, 0.11)', ds: 'rgba(189, 167, 153, 0.16)',
+            lb: 'rgba(140, 118, 104, 0.36)', db: 'rgba(189, 167, 153, 0.42)',
+            lh: ['#e4ddd7', '#cbbcb1', '#a58f80', '#776356'],
+            dh: ['#38312c', '#584b43', '#8c7668', '#bda799']
+          },
+          glacier: {
+            l: '#688076', d: '#98b3a8',
+            ls: 'rgba(104, 128, 118, 0.11)', ds: 'rgba(152, 179, 168, 0.16)',
+            lb: 'rgba(104, 128, 118, 0.36)', db: 'rgba(152, 179, 168, 0.42)',
+            lh: ['#d4ddd9', '#a6baae', '#779185', '#51695f'],
+            dh: ['#293530', '#3f534a', '#688076', '#98b3a8']
+          }
+        };
+        try {
+          var accId = localStorage.getItem('lightning-accent');
+          var p = presets[accId] || presets.klein;
+          var resolvedId = presets[accId] ? accId : 'klein';
+          var isDark = theme === 'blueprint-dark';
+          var st = document.documentElement.style;
+          document.documentElement.dataset.accent = resolvedId;
+          st.setProperty('--accent', isDark ? p.d : p.l);
+          st.setProperty('--accent-soft', isDark ? p.ds : p.ls);
+          st.setProperty('--border-strong', isDark ? p.db : p.lb);
+          var hm = isDark ? p.dh : p.lh;
+          st.setProperty('--hm-1', hm[0]);
+          st.setProperty('--hm-2', hm[1]);
+          st.setProperty('--hm-3', hm[2]);
+          st.setProperty('--hm-4', hm[3]);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class={fullViewport ? 'h-screen overflow-hidden' : 'min-h-screen swiss-grid-bg'}>
+    {!fullViewport && <Navbar activeNav={activeNav} />}
+
+    <main class={fullViewport ? 'h-full w-full' : 'pt-24 pb-28 px-4 sm:px-6 max-w-6xl mx-auto swiss-reveal'}>
+      <slot />
+    </main>
+
+    <CommandPalette items={commandItems} />
+    <MuseumToolDock isHall={fullViewport} />
+    <BeijingClock />
+    <SquishyToy />
+  </body>
+</html>

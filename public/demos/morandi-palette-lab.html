@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>莫兰迪色釉配色实验室 · Morandi Palette Lab</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 18px 20px;
+        font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #f7f4ee;
+        color: #2c333a;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .palette-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 4px;
+        border-radius: 10px;
+        background: #ebe6dc;
+      }
+      .tab-btn {
+        border: 0;
+        background: transparent;
+        color: #58626b;
+        padding: 6px 11px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .tab-btn.active {
+        background: var(--accent, #5b7a94);
+        color: #fff;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+        font-size: 12px;
+        color: #58626b;
+      }
+      .slider-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      input[type="range"] {
+        width: 88px;
+        accent-color: var(--accent, #5b7a94);
+        cursor: pointer;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 10px;
+      }
+      .swatch {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(44, 51, 58, 0.1);
+        background: #faf8f4;
+        display: flex;
+        flex-direction: column;
+      }
+      .swatch-color {
+        height: 82px;
+        transition: background-color 0.2s ease;
+      }
+      .swatch-meta {
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .swatch-name {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .swatch-hex {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: #6b7280;
+      }
+      .preview-card {
+        border-radius: 12px;
+        padding: 14px 16px;
+        border: 1px solid rgba(44, 51, 58, 0.12);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .copy-btn {
+        border: 1px solid rgba(44, 51, 58, 0.16);
+        background: #faf8f4;
+        color: #2c333a;
+        padding: 7px 13px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .copy-btn:hover {
+        border-color: var(--accent, #5b7a94);
+        color: var(--accent, #5b7a94);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-bar">
+      <div class="palette-tabs" id="paletteTabs">
+        <button type="button" class="tab-btn active" data-id="glacier">雾蓝冰川</button>
+        <button type="button" class="tab-btn" data-id="terracotta">灰陶砖红</button>
+        <button type="button" class="tab-btn" data-id="sage">鼠尾草石膏</button>
+        <button type="button" class="tab-btn" data-id="blueprint">暮蓝图纸</button>
+      </div>
+      <div class="controls">
+        <label class="slider-item">
+          明度 <input type="range" id="lightRange" min="-10" max="10" value="0" />
+          <span id="lightVal">0</span>
+        </label>
+        <label class="slider-item">
+          暖调 <input type="range" id="warmRange" min="-12" max="12" value="0" />
+          <span id="warmVal">0</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid" id="swatchGrid"></div>
+
+    <div class="preview-card" id="previewCard">
+      <div>
+        <div style="font-size: 14px; font-weight: 700;" id="previewTitle">雾蓝冰川 · Glacier Mist</div>
+        <div style="font-size: 12px; opacity: 0.82; margin-top: 2px;" id="previewDesc">
+          本页为仓库内独立文件 public/demos/morandi-palette-lab.html，通过 src 引用自动嵌入笔记。
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span class="badge" id="contrastBadge">对比度 AA · 4.8:1</span>
+        <button type="button" class="copy-btn" id="copyCssBtn">复制 CSS 变量</button>
+      </div>
+    </div>
+
+    <script>
+      const PRESETS = {
+        glacier: {
+          title: '雾蓝冰川 · Glacier Mist',
+          colors: [
+            { name: '主釉色 Accent', h: 207, s: 24, l: 47 },
+            { name: '展厅画布 Canvas', h: 40, s: 31, l: 95 },
+            { name: '暖灰浮雕 Card', h: 38, s: 22, l: 91 },
+            { name: '石铅墨字 Ink', h: 208, s: 14, l: 20 },
+          ],
+        },
+        terracotta: {
+          title: '灰陶砖红 · Warm Clay',
+          colors: [
+            { name: '主釉色 Accent', h: 16, s: 25, l: 55 },
+            { name: '展厅画布 Canvas', h: 34, s: 32, l: 95 },
+            { name: '暖灰浮雕 Card', h: 28, s: 24, l: 90 },
+            { name: '焦褐墨字 Ink', h: 20, s: 14, l: 21 },
+          ],
+        },
+        sage: {
+          title: '鼠尾草石膏 · Sage Plaster',
+          colors: [
+            { name: '主釉色 Accent', h: 152, s: 16, l: 46 },
+            { name: '展厅画布 Canvas', h: 45, s: 25, l: 95 },
+            { name: '暖灰浮雕 Card', h: 90, s: 12, l: 90 },
+            { name: '苔石墨字 Ink', h: 168, s: 12, l: 20 },
+          ],
+        },
+        blueprint: {
+          title: '暮蓝图纸 · Dusk Blueprint',
+          colors: [
+            { name: '主釉色 Accent', h: 207, s: 34, l: 67 },
+            { name: '夜幕画布 Canvas', h: 212, s: 22, l: 13 },
+            { name: '深板浮雕 Card', h: 213, s: 20, l: 18 },
+            { name: '雪纸墨字 Ink', h: 210, s: 28, l: 93 },
+          ],
+        },
+      };
+
+      let activeId = 'glacier';
+      const lightRange = document.getElementById('lightRange');
+      const warmRange = document.getElementById('warmRange');
+      const lightVal = document.getElementById('lightVal');
+      const warmVal = document.getElementById('warmVal');
+      const grid = document.getElementById('swatchGrid');
+      const previewCard = document.getElementById('previewCard');
+      const previewTitle = document.getElementById('previewTitle');
+      const contrastBadge = document.getElementById('contrastBadge');
+      const copyBtn = document.getElementById('copyCssBtn');
+
+      function hslToHex(h, s, l) {
+        s /= 100;
+        l /= 100;
+        const k = (n) => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+        return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`.toUpperCase();
+      }
+
+      function luminance(hex) {
+        const nums = [1, 3, 5].map((i) => {
+          const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * nums[0] + 0.7152 * nums[1] + 0.0722 * nums[2];
+      }
+
+      let currentHexes = [];
+
+      function render() {
+        const preset = PRESETS[activeId];
+        const dl = Number(lightRange.value);
+        const dw = Number(warmRange.value);
+        lightVal.textContent = dl > 0 ? `+${dl}` : String(dl);
+        warmVal.textContent = dw > 0 ? `+${dw}` : String(dw);
+
+        currentHexes = preset.colors.map((c) => {
+          const h = (c.h - dw + 360) % 360;
+          const l = Math.max(8, Math.min(96, c.l + dl));
+          return { name: c.name, hex: hslToHex(h, c.s, l) };
+        });
+
+        document.documentElement.style.setProperty('--accent', currentHexes[0].hex);
+
+        grid.innerHTML = currentHexes
+          .map(
+            (item) => `
+              <div class="swatch">
+                <div class="swatch-color" style="background:${item.hex}"></div>
+                <div class="swatch-meta">
+                  <span class="swatch-name">${item.name}</span>
+                  <span class="swatch-hex">${item.hex}</span>
+                </div>
+              </div>
+            `
+          )
+          .join('');
+
+        const bg = currentHexes[1].hex;
+        const fg = currentHexes[3].hex;
+        const accent = currentHexes[0].hex;
+        previewCard.style.backgroundColor = bg;
+        previewCard.style.color = fg;
+        previewTitle.textContent = preset.title;
+        contrastBadge.style.backgroundColor = accent;
+        contrastBadge.style.color = activeId === 'blueprint' ? '#182029' : '#ffffff';
+
+        const l1 = luminance(bg);
+        const l2 = luminance(fg);
+        const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        contrastBadge.textContent = `对比度 ${ratio >= 4.5 ? 'AA' : 'LOW'} · ${ratio.toFixed(1)}:1`;
+      }
+
+      document.querySelectorAll('#paletteTabs .tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeId = btn.dataset.id;
+          document.querySelectorAll('#paletteTabs .tab-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          render();
+        });
+      });
+
+      lightRange.addEventListener('input', render);
+      warmRange.addEventListener('input', render);
+
+      copyBtn.addEventListener('click', async () => {
+        const css = [
+          ':root {',
+          `  --accent: ${currentHexes[0].hex};`,
+          `  --bg-primary: ${currentHexes[1].hex};`,
+          `  --bg-elevated: ${currentHexes[2].hex};`,
+          `  --text-primary: ${currentHexes[3].hex};`,
+          '}',
+        ].join('\n');
+        try {
+          await navigator.clipboard.writeText(css);
+          copyBtn.textContent = '已复制 CSS ✓';
+          setTimeout(() => (copyBtn.textContent = '复制 CSS 变量'), 1500);
+        } catch {
+          copyBtn.textContent = '复制失败';
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

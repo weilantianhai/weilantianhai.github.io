@@ -1,0 +1,133 @@
+---
+import { getCollection } from 'astro:content';
+import NoteCard from '@/components/NoteCard.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+);
+
+const allTags = ['全部', ...Array.from(new Set(notes.flatMap((n) => n.data.tags)))];
+---
+
+<BaseLayout
+  title="笔记 · LIGHTNING"
+  description="Lightning 的个人笔记、随笔与日常记录。"
+  activeNav="notes"
+>
+  <div class="max-w-4xl mx-auto space-y-6">
+    <header class="pb-6 border-b border-[var(--border-hairline)] space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div class="font-catalog text-xs tracking-[0.18em] text-[var(--accent)] uppercase">
+            02 / NOTES · {notes.length} ENTRIES
+          </div>
+          <h1 class="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
+            笔记
+          </h1>
+        </div>
+
+        <div class="relative w-full sm:w-64 shrink-0">
+          <input
+            id="note-search-input"
+            type="search"
+            placeholder="检索标题、标签或关键词..."
+            class="w-full px-3.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)]"
+          />
+        </div>
+      </div>
+
+      <div class="relative inline-flex flex-wrap gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]" id="note-tag-filters">
+        <span
+          id="note-filter-pill"
+          aria-hidden="true"
+          class="pointer-events-none absolute top-1 left-0 rounded-lg bg-[var(--accent)] transition-[transform,width,height] duration-250 ease-out"
+        ></span>
+        {allTags.map((tag, idx) => (
+          <button
+            type="button"
+            data-note-tag={tag}
+            class={`relative z-10 px-3 py-1 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile ${
+              idx === 0
+                ? 'text-white font-semibold'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {tag === '全部' ? '全部' : `#${tag}`}
+          </button>
+        ))}
+      </div>
+    </header>
+
+    <div id="notes-list">
+      {notes.map((note) => (
+        <NoteCard note={note} />
+      ))}
+    </div>
+
+    <div id="notes-empty" class="hidden py-14 text-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-sm text-[var(--text-muted)]">
+      没有找到匹配当前筛选条件的笔记。
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const tagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-note-tag]'));
+  const filterPill = document.getElementById('note-filter-pill');
+  const searchInput = document.getElementById('note-search-input') as HTMLInputElement | null;
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-note-card]'));
+  const emptyEl = document.getElementById('notes-empty');
+
+  let activeTag = '全部';
+  let activeBtn = tagBtns[0];
+
+  function moveNotePill(btn: HTMLElement | undefined, instant = false) {
+    if (!filterPill || !btn) return;
+    if (instant) filterPill.style.transition = 'none';
+    filterPill.style.width = `${btn.offsetWidth}px`;
+    filterPill.style.height = `${btn.offsetHeight}px`;
+    filterPill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop - 4}px, 0)`;
+    if (instant) {
+      void filterPill.offsetWidth;
+      filterPill.style.transition = '';
+    }
+  }
+
+  requestAnimationFrame(() => moveNotePill(activeBtn, true));
+  window.addEventListener('resize', () => moveNotePill(activeBtn, true));
+
+  function applyFilter() {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const tags = (card.dataset.tags || '').split(',');
+      const hay = card.dataset.search || '';
+      const matchesTag = activeTag === '全部' || tags.includes(activeTag);
+      const matchesQuery = !query || hay.includes(query);
+      const show = matchesTag && matchesQuery;
+      card.classList.toggle('hidden', !show);
+      if (show) visibleCount += 1;
+    });
+
+    emptyEl?.classList.toggle('hidden', visibleCount > 0);
+  }
+
+  tagBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeBtn = btn;
+      activeTag = btn.dataset.noteTag || '全部';
+      moveNotePill(btn);
+
+      tagBtns.forEach((b) => {
+        const isCurrent = b === btn;
+        b.className = isCurrent
+          ? 'relative z-10 px-3 py-1 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-white font-semibold'
+          : 'relative z-10 px-3 py-1 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+      });
+      applyFilter();
+    });
+  });
+
+  searchInput?.addEventListener('input', applyFilter);
+</script>

@@ -1,0 +1,10 @@
+dist/
+.astro/
+node_modules/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Local-only authoring studio (never push to GitHub)
+local-tools/

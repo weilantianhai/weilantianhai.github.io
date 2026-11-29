@@ -1,0 +1,110 @@
+---
+import { getCollection } from 'astro:content';
+import ContributionHeatmap from '@/components/ContributionHeatmap.astro';
+import galleryJson from '@/data/gallery.json';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getAllProjects, getGitHubSnapshot } from '@/lib/projects';
+import { withBase } from '@/utils/url';
+
+const snapshot = getGitHubSnapshot();
+const allProjects = getAllProjects();
+const notes = await getCollection('notes', ({ data }) => !data.draft);
+
+const pavilionLinks = [
+  { name: '01 作品馆', count: `${allProjects.length} 个项目`, href: withBase('/projects') },
+  { name: '02 笔记馆', count: `${notes.length} 篇记录`, href: withBase('/notes') },
+  { name: '03 光影馆', count: `${galleryJson.length} 幅画面`, href: withBase('/gallery') },
+  { name: 'GitHub', count: `@${snapshot.username}`, href: snapshot.profile.htmlUrl, external: true },
+];
+---
+
+<BaseLayout
+  title="关于 · LIGHTNING"
+  description="关于 Lightning (weilantianhai) 的个人介绍与近况。"
+  activeNav="about"
+>
+  <div class="max-w-4xl mx-auto space-y-10">
+    <header class="pb-8 border-b border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div class="space-y-2.5">
+        <div class="font-catalog text-xs tracking-[0.18em] text-[var(--accent)] uppercase">
+          04 / ABOUT · @{snapshot.username}
+        </div>
+        <h1 class="font-display text-4xl sm:text-5xl font-bold text-[var(--text-primary)]">
+          Lightning
+        </h1>
+        <p class="text-[15px] sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-2xl">
+          你好，我是 Lightning（weilantianhai）。喜欢写代码、画画、拍照，也喜欢把做过的项目、写下的想法和收藏的画面安安静静地摆在一座数字展厅里。
+        </p>
+      </div>
+
+      <img
+        src={withBase('/avatar.jpg')}
+        alt="Lightning avatar"
+        class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl border border-[var(--border-strong)] object-cover shrink-0"
+      />
+    </header>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 space-y-3">
+        <div class="font-catalog text-xs tracking-[0.18em] text-[var(--accent)]">
+          关于这里 / THIS SPACE
+        </div>
+        <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed">
+          这里是我存放作品、随笔与画面的个人角落——没有固定的主题限制，写下想记的东西，留下喜欢的光影，慢慢积累。
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 space-y-3">
+        <div class="font-catalog text-xs tracking-[0.18em] text-[var(--accent)]">
+          常驻分区 / PAVILIONS
+        </div>
+        <ul class="space-y-2.5">
+          {pavilionLinks.map((item) => (
+            <li class="flex items-baseline justify-between gap-3 text-sm">
+              <a
+                href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+                class="font-catalog font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors"
+              >
+                {item.name}
+              </a>
+              <span class="text-xs text-[var(--text-muted)] text-right">{item.count}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <ContributionHeatmap calendar={snapshot.contributions} />
+
+    <section class="pt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)]">
+      <div class="font-catalog text-xs text-[var(--text-muted)]">
+        当前收录 {allProjects.length} 个公开项目 · {notes.length} 篇笔记
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <a
+          href={snapshot.profile.htmlUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-5 py-2 rounded-lg bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-90"
+        >
+          GitHub 主页 ↗
+        </a>
+        <a
+          href={withBase('/projects')}
+          class="px-5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+        >
+          作品档案 →
+        </a>
+        <a
+          href={withBase('/notes')}
+          class="px-5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+        >
+          笔记 →
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

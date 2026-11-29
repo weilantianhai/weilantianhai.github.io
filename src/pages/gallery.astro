@@ -1,0 +1,216 @@
+---
+import GalleryLightbox from '@/components/GalleryLightbox.astro';
+import galleryJson from '@/data/gallery.json';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import type { GalleryPhoto } from '@/types/index';
+import { withBase } from '@/utils/url';
+
+const photos = (galleryJson as GalleryPhoto[]).map((p) => ({
+  ...p,
+  resolvedSrc: withBase(p.src),
+}));
+
+const categories = ['全部', '绘画作品', '摄影作品', '收藏图片'] as const;
+---
+
+<BaseLayout
+  title="光影馆 · LIGHTNING"
+  description="绘画作品、摄影作品与个人收藏的画面。"
+  activeNav="gallery"
+>
+  <div class="space-y-10">
+    <header class="pb-6 border-b border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <div class="font-catalog text-xs tracking-[0.18em] text-[var(--accent)] uppercase">
+          03 / GALLERY ARCHIVE · {photos.length} PLATES
+        </div>
+        <h1 class="mt-1.5 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
+          光影馆
+        </h1>
+      </div>
+
+      <!-- Sliding Indicator Category Filter -->
+      <div class="relative inline-flex flex-wrap gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]" id="gallery-filters">
+        <span
+          id="gallery-filter-pill"
+          aria-hidden="true"
+          class="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-[var(--accent)] transition-[transform,width] duration-250 ease-out"
+        ></span>
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            data-gallery-filter={cat}
+            class={`relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile ${
+              idx === 0
+                ? 'text-white font-semibold'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    </header>
+
+    <!-- Responsive Masonry Grid -->
+    <section class="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6" id="gallery-grid">
+      {photos.map((photo, index) => (
+        <figure
+          data-gallery-item
+          data-category={photo.category}
+          data-index={index}
+          class="break-inside-avoid group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] overflow-hidden hover:border-[var(--border-strong)] hover:-translate-y-0.5 transition-all duration-200 cursor-zoom-in"
+        >
+          <div class="overflow-hidden bg-[var(--bg-primary)]">
+            <img
+              src={photo.resolvedSrc}
+              alt={photo.title}
+              loading="lazy"
+              class="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          </div>
+          <figcaption class="p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-catalog text-[var(--accent)]">
+              <span>{photo.category}</span>
+              <span class="text-[var(--text-muted)]">{photo.date}</span>
+            </div>
+            <h2 class="font-display text-lg font-bold text-[var(--text-primary)]">
+              {photo.title}
+            </h2>
+            <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+              {photo.caption}
+            </p>
+            <div class="pt-1 font-catalog text-[11px] text-[var(--text-muted)]">
+              {photo.location}
+            </div>
+          </figcaption>
+        </figure>
+      ))}
+    </section>
+  </div>
+
+  <GalleryLightbox />
+  <script type="application/json" id="gallery-photos-data" set:html={JSON.stringify(photos)} />
+</BaseLayout>
+
+<script>
+  interface ResolvedPhoto {
+    id: string;
+    title: string;
+    resolvedSrc: string;
+    category: string;
+    date: string;
+    location: string;
+    caption: string;
+    camera: string;
+  }
+
+  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gallery-filter]'));
+  const filterPill = document.getElementById('gallery-filter-pill');
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-gallery-item]'));
+  const dataEl = document.getElementById('gallery-photos-data');
+
+  let photos: ResolvedPhoto[] = [];
+  try {
+    if (dataEl?.textContent) photos = JSON.parse(dataEl.textContent) as ResolvedPhoto[];
+  } catch {
+    photos = [];
+  }
+
+  function moveGalleryPill(btn: HTMLElement | undefined, instant = false) {
+    if (!filterPill || !btn) return;
+    if (instant) filterPill.style.transition = 'none';
+    filterPill.style.width = `${btn.offsetWidth}px`;
+    filterPill.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`;
+    if (instant) {
+      void filterPill.offsetWidth;
+      filterPill.style.transition = '';
+    }
+  }
+
+  let activeBtn = filterBtns[0];
+  requestAnimationFrame(() => moveGalleryPill(activeBtn, true));
+  window.addEventListener('resize', () => moveGalleryPill(activeBtn, true));
+
+  const lb = document.getElementById('gallery-lightbox');
+  const lbImg = lb?.querySelector<HTMLImageElement>('[data-lb-img]');
+  const lbCounter = lb?.querySelector<HTMLElement>('[data-lb-counter]');
+  const lbCategory = lb?.querySelector<HTMLElement>('[data-lb-category]');
+  const lbDate = lb?.querySelector<HTMLElement>('[data-lb-date]');
+  const lbLocation = lb?.querySelector<HTMLElement>('[data-lb-location]');
+  const lbTitle = lb?.querySelector<HTMLElement>('[data-lb-title]');
+  const lbCaption = lb?.querySelector<HTMLElement>('[data-lb-caption]');
+  const lbCamera = lb?.querySelector<HTMLElement>('[data-lb-camera]');
+  const lbBackdrop = lb?.querySelector<HTMLElement>('[data-lb-backdrop]');
+  const lbClose = lb?.querySelector<HTMLElement>('[data-lb-close]');
+  const lbPrev = lb?.querySelector<HTMLElement>('[data-lb-prev]');
+  const lbNext = lb?.querySelector<HTMLElement>('[data-lb-next]');
+
+  let currentIdx = 0;
+
+  function renderLightbox(idx: number) {
+    if (photos.length === 0) return;
+    currentIdx = (idx + photos.length) % photos.length;
+    const p = photos[currentIdx];
+    if (lbImg) {
+      lbImg.src = p.resolvedSrc;
+      lbImg.alt = p.title;
+    }
+    if (lbCounter) lbCounter.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
+    if (lbCategory) lbCategory.textContent = p.category;
+    if (lbDate) lbDate.textContent = p.date;
+    if (lbLocation) lbLocation.textContent = p.location;
+    if (lbTitle) lbTitle.textContent = p.title;
+    if (lbCaption) lbCaption.textContent = p.caption;
+    if (lbCamera) lbCamera.textContent = p.camera;
+  }
+
+  function openLightbox(idx: number) {
+    renderLightbox(idx);
+    lb?.classList.remove('hidden');
+    lb?.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeLightbox() {
+    lb?.classList.add('hidden');
+    lb?.setAttribute('aria-hidden', 'true');
+  }
+
+  items.forEach((item) => {
+    item.addEventListener('click', () => {
+      const idx = Number(item.dataset.index || '0');
+      openLightbox(idx);
+    });
+  });
+
+  lbBackdrop?.addEventListener('click', closeLightbox);
+  lbClose?.addEventListener('click', closeLightbox);
+  lbPrev?.addEventListener('click', () => renderLightbox(currentIdx - 1));
+  lbNext?.addEventListener('click', () => renderLightbox(currentIdx + 1));
+
+  document.addEventListener('keydown', (e) => {
+    if (!lb || lb.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft') renderLightbox(currentIdx - 1);
+    else if (e.key === 'ArrowRight') renderLightbox(currentIdx + 1);
+  });
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeBtn = btn;
+      const cat = btn.dataset.galleryFilter || '全部';
+      moveGalleryPill(btn);
+
+      filterBtns.forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-white font-semibold'
+          : 'relative z-10 px-3.5 py-1.5 rounded-lg text-xs font-catalog transition-colors cursor-pointer btn-tactile text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+      });
+      items.forEach((el) => {
+        const show = cat === '全部' || el.dataset.category === cat;
+        el.classList.toggle('hidden', !show);
+      });
+    });
+  });
+</script>

@@ -1,0 +1,181 @@
+---
+import { withBase } from '@/utils/url';
+
+interface Props {
+  activeNav?: 'hall' | 'projects' | 'notes' | 'gallery' | 'about';
+}
+
+const { activeNav = 'hall' } = Astro.props;
+
+const navLinks = [
+  { id: 'hall', index: '00', label: '展厅', href: withBase('/') },
+  { id: 'projects', index: '01', label: '作品', href: withBase('/projects') },
+  { id: 'notes', index: '02', label: '笔记', href: withBase('/notes') },
+  { id: 'gallery', index: '03', label: '图库', href: withBase('/gallery') },
+  { id: 'about', index: '04', label: '关于', href: withBase('/about') },
+] as const;
+---
+
+<header class="fixed top-0 inset-x-0 z-40 h-16 glass-panel border-t-0 border-x-0">
+  <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+    <a href={withBase('/')} class="flex items-center gap-3 group shrink-0 btn-tactile">
+      <img
+        src={withBase('/avatar.jpg')}
+        alt="Lightning 头像"
+        class="w-9 h-9 rounded-lg object-cover border border-[var(--border-hairline)] shadow-xs transition-transform duration-200 group-hover:scale-105"
+      />
+      <div class="leading-none">
+        <div class="font-display text-base font-bold tracking-[0.12em] text-[var(--text-primary)]">
+          LIGHTNING
+        </div>
+        <div class="font-catalog text-[10px] tracking-[0.18em] text-[var(--text-muted)] uppercase mt-0.5 hidden sm:block">
+          SWISS ART GALLERY // WEILANTIANHAI
+        </div>
+      </div>
+    </a>
+
+    <!-- Desktop Nav with Sliding Indicator -->
+    <nav id="desktop-nav" class="hidden md:flex relative items-center gap-1" aria-label="主导航">
+      <span
+        id="desktop-nav-pill"
+        aria-hidden="true"
+        class="pointer-events-none absolute top-0 bottom-0 left-0 rounded-lg bg-[var(--accent-soft)] transition-[transform,width] duration-250 ease-out opacity-0"
+      ></span>
+      {navLinks.map((item) => {
+        const isActive = activeNav === item.id;
+        return (
+          <a
+            href={item.href}
+            data-nav-item
+            data-active={isActive ? 'true' : 'false'}
+            class={`relative z-10 px-3.5 py-1.5 rounded-lg text-sm transition-colors flex items-center gap-1.5 btn-tactile ${
+              isActive
+                ? 'text-[var(--accent)] font-semibold'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <span class="font-catalog text-[11px] opacity-65">{item.index}</span>
+            <span>{item.label}</span>
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        data-open-cmd
+        class="btn-tactile hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+        title="呼出斜杠命令面板 (/)"
+      >
+        <span class="font-catalog text-[var(--accent)] font-semibold">/</span>
+        <span>命令</span>
+        <kbd class="font-catalog text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-primary)] text-[var(--text-muted)]">/</kbd>
+      </button>
+
+      <button
+        type="button"
+        data-theme-toggle
+        class="btn-tactile inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+        title="切换展厅视觉主题"
+      >
+        <span class="w-2 h-2 rounded-full bg-[var(--accent)]"></span>
+        <span data-theme-label>日间画廊</span>
+      </button>
+
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        class="btn-tactile md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
+        aria-label="打开导航菜单"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="square"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Dropdown Menu -->
+  <div
+    id="mobile-nav-drawer"
+    class="hidden md:hidden glass-panel-strong border-x-0 border-t border-[var(--border-hairline)] px-4 py-3"
+  >
+    <div class="flex flex-wrap gap-2">
+      {navLinks.map((item) => {
+        const isActive = activeNav === item.id;
+        return (
+          <a
+            href={item.href}
+            class={`px-3 py-1.5 rounded-lg text-sm flex items-center gap-1.5 btn-tactile ${
+              isActive
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                : 'text-[var(--text-secondary)] border border-[var(--border-hairline)]'
+            }`}
+          >
+            <span class="font-catalog text-[11px] opacity-65">{item.index}</span>
+            <span>{item.label}</span>
+          </a>
+        );
+      })}
+      <button
+        type="button"
+        data-open-cmd
+        class="btn-tactile px-3 py-1.5 rounded-lg text-sm text-[var(--accent)] border border-[var(--border-hairline)] cursor-pointer"
+      >
+        / 命令面板
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { getTheme, onThemeChange, toggleTheme } from '@/lib/theme';
+  import type { ThemeMode } from '@/types/index';
+
+  const labelEl = document.querySelector<HTMLElement>('[data-theme-label]');
+  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const mobileBtn = document.getElementById('mobile-menu-toggle');
+  const mobileDrawer = document.getElementById('mobile-nav-drawer');
+
+  const syncThemeLabel = (mode: ThemeMode) => {
+    if (!labelEl) return;
+    labelEl.textContent = mode === 'blueprint-dark' ? '暮蓝画室' : '日间画廊';
+  };
+
+  syncThemeLabel(getTheme());
+  onThemeChange(syncThemeLabel);
+  toggleBtn?.addEventListener('click', () => toggleTheme());
+
+  mobileBtn?.addEventListener('click', () => {
+    if (!mobileDrawer) return;
+    const isHidden = mobileDrawer.classList.toggle('hidden');
+    mobileBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  // Sliding nav indicator pill
+  const navRoot = document.getElementById('desktop-nav');
+  const navPill = document.getElementById('desktop-nav-pill');
+  const navItems = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-item]'));
+  const activeNavEl = navItems.find((el) => el.dataset.active === 'true') || navItems[0];
+
+  function moveNavPill(target: HTMLElement | undefined, instant = false) {
+    if (!navRoot || !navPill || !target) return;
+    if (instant) navPill.style.transition = 'none';
+    navPill.style.width = `${target.offsetWidth}px`;
+    navPill.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+    navPill.style.opacity = '1';
+    if (instant) {
+      void navPill.offsetWidth;
+      navPill.style.transition = '';
+    }
+  }
+
+  moveNavPill(activeNavEl, true);
+  navItems.forEach((el) => {
+    el.addEventListener('mouseenter', () => moveNavPill(el));
+  });
+  navRoot?.addEventListener('mouseleave', () => moveNavPill(activeNavEl));
+  window.addEventListener('resize', () => moveNavPill(activeNavEl, true));
+</script>
