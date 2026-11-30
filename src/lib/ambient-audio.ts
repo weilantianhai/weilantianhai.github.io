@@ -36,6 +36,61 @@ export function ensureIosPlaybackSession(): void {
   }
 }
 
+let silentWavUrl: string | null = null;
+let silentBridgeAudio: HTMLAudioElement | null = null;
+let iosAudioUnlocked = false;
+let lifecycleListenersBound = false;
+
+function createSilentWavBlobUrl(): string {
+  // 0.25s @ 8kHz 8-bit mono unsigned PCM silence (0x80) inside a standard 44-byte RIFF/WAVE header
+  const numSamples = 2000;
+  const buffer = new ArrayBuffer(44 + numSamples);
+  const view = new DataView(buffer);
+  const writeAscii = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  writeAscii(36, 'data');
+  view.setUint32(40, numSamples, true);
+  new Uint8Array(buffer, 44).fill(0x80);
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
+function getSilentBridgeAudio(): HTMLAudioElement | null {
+  if (typeof document === 'undefined') return null;
+  if (!silentBridgeAudio) {
+    if (!silentWavUrl) {
+      silentWavUrl = createSilentWavBlobUrl();
+    }
+    const audio = new Audio(silentWavUrl);
+    audio.loop = true;
+    audio.muted = false;
+    audio.volume = 0.01;
+    audio.preload = 'auto';
+    audio.setAttribute('playsinline', '');
+    audio.setAttribute('webkit-playsinline', '');
+    audio.setAttribute('x-webkit-airplay', 'deny');
+    silentBridgeAudio = audio;
+  }
+  return silentBridgeAudio;
+}
+
+export function isIosAudioUnlocked(): boolean {
+  return iosAudioUnlocked;
+}
+
 class AmbientSoundscapeEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -247,10 +302,17 @@ class AmbientSoundscapeEngine {
     return true;
   }
 
+  resumeContextIfNeeded(): void {
+    if (this.ctx && this.playing && this.ctx.state !== 'running') {
+      void this.ctx.resume().catch(() => {});
+    }
+  }
+
   start(mode?: SoundscapeMode): boolean {
     if (mode) this.mode = mode;
 
     ensureIosPlaybackSession();
+    void unlockIosSilentModePlayback();
     this.playing = true;
     const ok = this.buildGraph(this.mode);
     if (!ok || !this.ctx) {
@@ -259,7 +321,7 @@ class AmbientSoundscapeEngine {
       return false;
     }
 
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state !== 'running') {
       void this.ctx.resume().catch(() => {});
     }
 
@@ -306,6 +368,54 @@ class AmbientSoundscapeEngine {
 }
 
 const engine = new AmbientSoundscapeEngine();
+
+function bindLifecycleKeepalive(): void {
+  if (lifecycleListenersBound || typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  lifecycleListenersBound = true;
+
+  const restoreSession = () => {
+    if (document.visibilityState === 'hidden') return;
+    if (!iosAudioUnlocked && !engine.getState().playing) return;
+    ensureIosPlaybackSession();
+    const audio = getSilentBridgeAudio();
+    if (audio && audio.paused) {
+      void audio.play().catch(() => {});
+    }
+    engine.resumeContextIfNeeded();
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (silentBridgeAudio && !silentBridgeAudio.paused) {
+        silentBridgeAudio.pause();
+      }
+    } else {
+      restoreSession();
+    }
+  });
+  window.addEventListener('pageshow', restoreSession);
+}
+
+export async function unlockIosSilentModePlayback(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  ensureIosPlaybackSession();
+  bindLifecycleKeepalive();
+
+  engine.resumeContextIfNeeded();
+  const audio = getSilentBridgeAudio();
+  if (!audio) return false;
+
+  try {
+    await audio.play();
+    iosAudioUnlocked = true;
+    engine.resumeContextIfNeeded();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function getSoundscapeState(): SoundscapeState {
   return engine.getState();

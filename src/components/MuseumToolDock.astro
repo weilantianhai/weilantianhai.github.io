@@ -14,6 +14,31 @@ const { isHall = false } = Astro.props;
   data-is-hall={isHall ? 'true' : 'false'}
   class="select-none"
 >
+  <!-- Subtle One-Tap / First-Gesture BGM Prompt (shown only when browser blocks cold autoplay) -->
+  <div
+    id="bgm-unlock-pill"
+    aria-live="polite"
+    class="hidden fixed right-16 sm:right-20 top-1/2 -translate-y-1/2 z-30 frosted-plaque rounded-full pl-3 pr-1.5 py-1.5 flex items-center gap-1.5 shadow-lg transition-opacity duration-300"
+  >
+    <button
+      type="button"
+      id="bgm-unlock-btn"
+      class="text-[11px] sm:text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+      title="轻触任意处开启展厅音乐《使一颗心免于哀伤》"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse"></span>
+      <span>轻触开启展厅音乐</span>
+    </button>
+    <button
+      type="button"
+      id="bgm-unlock-dismiss"
+      aria-label="关闭音乐提示"
+      class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer"
+    >
+      ×
+    </button>
+  </div>
+
   <!-- Right-Edge Floating Frosted Glass Tool Dock -->
   <aside
     id="museum-tool-dock"
@@ -74,7 +99,7 @@ const { isHall = false } = Astro.props;
       type="button"
       id="dock-autotour-btn"
       aria-pressed="false"
-      title="开启 / 暂停自动巡展漫游（7.5s 自动切换展区）"
+      title="开启 / 暂停自动巡展漫游（沿无尽旋转回廊平滑穿行）"
       class={`btn-tactile relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-tint)] transition-colors cursor-pointer ${isHall ? '' : 'hidden'}`}
     >
       <svg id="dock-tour-play-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -165,8 +190,9 @@ const { isHall = false } = Astro.props;
           title="网易云音乐外链播放器 · 使一颗心免于哀伤"
           class="block w-full border-0"
           height="86"
-          allow="autoplay"
-          data-src="https://music.163.com/outchain/player?type=2&id=2155422573&auto=1&height=66"
+          loading="eager"
+          allow="autoplay; encrypted-media"
+          src="https://music.163.com/outchain/player?type=2&id=2155422573&auto=1&height=66"
         ></iframe>
       </div>
 
@@ -198,7 +224,7 @@ const { isHall = false } = Astro.props;
 
       <div id="local-audio-wrap" class="hidden space-y-1">
         <div id="local-audio-name" class="font-catalog text-[10px] text-[var(--accent)] truncate"></div>
-        <audio id="local-audio-player" controls loop class="w-full h-8"></audio>
+        <audio id="local-audio-player" controls loop playsinline webkit-playsinline class="w-full h-8"></audio>
       </div>
     </div>
 
@@ -450,12 +476,17 @@ const { isHall = false } = Astro.props;
     }
   }
 
+  #dock-sound-popover {
+    transition:
+      opacity 220ms ease,
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   #dock-sound-popover.is-popover-closed {
-    visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transform: translate3d(200vw, -50%, 0);
-    clip-path: inset(50%);
+    z-index: -1;
+    transform: translate3d(16px, 0, 0) scale(0.96);
   }
 </style>
 
@@ -467,12 +498,17 @@ const { isHall = false } = Astro.props;
     pauseForExternalAudio,
     setSoundscapeVolume,
     toggleSoundscape,
+    unlockIosSilentModePlayback,
     type SoundscapeMode,
   } from '@/lib/ambient-audio';
   import { downloadMuseumTicketPng, getTicketState, stampTicket } from '@/lib/ticket-generator';
 
   const root = document.getElementById('museum-tool-dock-root');
   const isHall = root?.dataset.isHall === 'true';
+
+  const bgmUnlockPill = document.getElementById('bgm-unlock-pill');
+  const bgmUnlockBtn = document.getElementById('bgm-unlock-btn');
+  const bgmUnlockDismiss = document.getElementById('bgm-unlock-dismiss');
 
   const soundBtn = document.getElementById('dock-sound-btn');
   const soundDot = document.getElementById('dock-sound-dot');
@@ -544,12 +580,10 @@ const { isHall = false } = Astro.props;
   function ensureNeteaseIframeLoaded() {
     const existing = document.getElementById('netease-outchain-frame') as HTMLIFrameElement | null;
     if (!existing) return;
-    if (existing.dataset.loaded === 'true' || existing.getAttribute('src')) {
+    if (existing.dataset.loaded === 'true') {
       neteaseIframeSlot?.classList.remove('skeleton-shimmer');
       return;
     }
-    const targetSrc = existing.dataset.src;
-    if (!targetSrc) return;
     existing.dataset.loaded = 'true';
     existing.addEventListener(
       'load',
@@ -559,17 +593,12 @@ const { isHall = false } = Astro.props;
       { once: true }
     );
     window.setTimeout(() => neteaseIframeSlot?.classList.remove('skeleton-shimmer'), 2500);
-    existing.src = targetSrc;
+    if (!existing.getAttribute('src') && existing.dataset.src) {
+      existing.src = existing.dataset.src;
+    }
   }
 
-  const idleWin = window as unknown as {
-    requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
-  };
-  if (typeof idleWin.requestIdleCallback === 'function') {
-    idleWin.requestIdleCallback(() => ensureNeteaseIframeLoaded(), { timeout: 1800 });
-  } else {
-    window.setTimeout(() => ensureNeteaseIframeLoaded(), 900);
-  }
+  ensureNeteaseIframeLoaded();
 
   function togglePopover(which: 'sound' | 'pigment') {
     const wasOpen = which === 'sound' ? soundOpen : !pigmentPopover?.classList.contains('hidden');
@@ -587,6 +616,14 @@ const { isHall = false } = Astro.props;
   }
 
   const DEFAULT_NETEASE_ID = '2155422573';
+
+  function isAppleTouchDevice(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    return (
+      /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+    );
+  }
 
   // 1. Music & Ambient Soundscape UI sync
   function syncSoundUI() {
@@ -619,10 +656,12 @@ const { isHall = false } = Astro.props;
 
   soundBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
+    void unlockIosSilentModePlayback();
     togglePopover('sound');
   });
 
   soundMasterToggle?.addEventListener('click', () => {
+    void unlockIosSilentModePlayback();
     if (localAudioPlayer && !localAudioPlayer.paused) {
       localAudioPlayer.pause();
     }
@@ -631,6 +670,7 @@ const { isHall = false } = Astro.props;
 
   soundPresetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
+      void unlockIosSilentModePlayback();
       const mode = btn.dataset.soundPreset as SoundscapeMode | undefined;
       if (mode) {
         if (localAudioPlayer && !localAudioPlayer.paused) localAudioPlayer.pause();
@@ -645,7 +685,7 @@ const { isHall = false } = Astro.props;
     if (localAudioPlayer) localAudioPlayer.volume = v;
   });
 
-  function mountNeteaseIframe(songIdRaw: string) {
+  function mountNeteaseIframe(songIdRaw: string, quiet = false) {
     const songId = songIdRaw.replace(/[^0-9]/g, '') || DEFAULT_NETEASE_ID;
     if (neteaseSongIdInput) neteaseSongIdInput.value = songId;
     if (neteaseDirectLink) {
@@ -660,8 +700,10 @@ const { isHall = false } = Astro.props;
         songId === DEFAULT_NETEASE_ID ? '知更鸟 · HOYO-MiX · Chevy' : 'NETEASE CLOUD MUSIC OUTCHAIN';
     }
     if (!neteaseIframeSlot) return;
-    pauseForExternalAudio();
-    if (localAudioPlayer && !localAudioPlayer.paused) localAudioPlayer.pause();
+    if (!quiet) {
+      pauseForExternalAudio();
+      if (localAudioPlayer && !localAudioPlayer.paused) localAudioPlayer.pause();
+    }
 
     const frame = document.createElement('iframe');
     frame.id = 'netease-outchain-frame';
@@ -675,7 +717,8 @@ const { isHall = false } = Astro.props;
     frame.setAttribute('marginheight', '0');
     frame.width = '100%';
     frame.height = '86';
-    frame.allow = 'autoplay';
+    frame.loading = 'eager';
+    frame.allow = 'autoplay; encrypted-media';
     frame.dataset.loaded = 'true';
     neteaseIframeSlot.classList.add('skeleton-shimmer');
     frame.addEventListener(
@@ -685,18 +728,91 @@ const { isHall = false } = Astro.props;
       },
       { once: true }
     );
+    window.setTimeout(() => neteaseIframeSlot.classList.remove('skeleton-shimmer'), 2500);
     frame.src = `https://music.163.com/outchain/player?type=2&id=${songId}&auto=1&height=66`;
     neteaseIframeSlot.replaceChildren(frame);
-    syncSoundUI();
+    if (!quiet) syncSoundUI();
   }
 
+  function retriggerNeteaseAutoplay() {
+    if (localAudioPlayer && !localAudioPlayer.paused) return;
+    if (getSoundscapeState().playing) return;
+    mountNeteaseIframe(neteaseSongIdInput?.value || DEFAULT_NETEASE_ID, true);
+  }
+
+  function initEntryAudioUnlock() {
+    let settled = false;
+    const hidePrompt = () => {
+      bgmUnlockPill?.classList.add('hidden');
+    };
+    const cleanupGestureListeners = () => {
+      window.removeEventListener('pointerdown', onFirstGesture, true);
+      window.removeEventListener('touchend', onFirstGesture, true);
+      window.removeEventListener('keydown', onFirstGesture, true);
+    };
+
+    const onFirstGesture = (e: Event) => {
+      if (settled) return;
+      const target = e.target as Node | null;
+      if (target && bgmUnlockDismiss?.contains(target)) {
+        settled = true;
+        cleanupGestureListeners();
+        hidePrompt();
+        return;
+      }
+      settled = true;
+      cleanupGestureListeners();
+      hidePrompt();
+      void unlockIosSilentModePlayback();
+      retriggerNeteaseAutoplay();
+    };
+
+    bgmUnlockDismiss?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settled = true;
+      cleanupGestureListeners();
+      hidePrompt();
+    });
+
+    bgmUnlockBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settled = true;
+      cleanupGestureListeners();
+      hidePrompt();
+      void unlockIosSilentModePlayback();
+      retriggerNeteaseAutoplay();
+      if (isAppleTouchDevice() && !soundOpen) {
+        ensureNeteaseIframeLoaded();
+        setSoundPopoverOpen(true);
+        window.dispatchEvent(new CustomEvent('lightning:dock-popover', { detail: { open: true } }));
+      }
+    });
+
+    void unlockIosSilentModePlayback().then((allowed) => {
+      if (settled) return;
+      if (allowed) {
+        settled = true;
+        hidePrompt();
+        return;
+      }
+      bgmUnlockPill?.classList.remove('hidden');
+      window.addEventListener('pointerdown', onFirstGesture, { capture: true });
+      window.addEventListener('touchend', onFirstGesture, { capture: true });
+      window.addEventListener('keydown', onFirstGesture, { capture: true });
+    });
+  }
+
+  initEntryAudioUnlock();
+
   neteaseApplyBtn?.addEventListener('click', () => {
+    void unlockIosSilentModePlayback();
     mountNeteaseIframe(neteaseSongIdInput?.value || DEFAULT_NETEASE_ID);
   });
 
   neteaseSongIdInput?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
+      void unlockIosSilentModePlayback();
       mountNeteaseIframe(neteaseSongIdInput.value || DEFAULT_NETEASE_ID);
     }
   });
@@ -707,6 +823,7 @@ const { isHall = false } = Astro.props;
     if (!file || !localAudioPlayer || !localAudioWrap) return;
     if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
     localAudioUrl = URL.createObjectURL(file);
+    void unlockIosSilentModePlayback();
     pauseForExternalAudio();
 
     localAudioPlayer.src = localAudioUrl;
@@ -848,6 +965,7 @@ const { isHall = false } = Astro.props;
     if (
       soundPopover?.contains(target) ||
       pigmentPopover?.contains(target) ||
+      bgmUnlockPill?.contains(target) ||
       soundBtn?.contains(target) ||
       pigmentBtn?.contains(target)
     ) {

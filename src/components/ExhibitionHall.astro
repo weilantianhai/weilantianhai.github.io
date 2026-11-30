@@ -10,12 +10,11 @@ interface Props {
 }
 
 const { pavilions, snapshot } = Astro.props;
-const first = pavilions[0];
 ---
 
 <section id="exhibition-hall-root" data-avatar-url={withBase('/avatar.jpg')} class="relative w-full h-full">
   <!-- Floating Top-Left Avatar & Quick-Nav Cluster (works in both 3D & 2D hall modes) -->
-  <div id="hall-avatar-cluster" class="fixed top-3 left-3 sm:top-5 sm:left-5 z-30 select-none">
+  <div id="hall-avatar-cluster" class="fixed top-3 left-3 sm:top-5 sm:left-5 z-30 select-none transition-opacity duration-300">
     <button
       type="button"
       id="hall-avatar-btn"
@@ -34,7 +33,7 @@ const first = pavilions[0];
           LIGHTNING
         </div>
         <div id="hall-telemetry" class="hidden sm:block mt-0.5 font-catalog text-[10px] tracking-[0.12em] text-[var(--text-muted)]">
-          BAY 01/04 · X +0.0m
+          BAY 01/04 · Z +0.0m
         </div>
       </div>
       <svg class="w-3.5 h-3.5 text-[var(--text-muted)] ml-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -70,59 +69,66 @@ const first = pavilions[0];
   <div id="museum-3d-shell" class="hidden relative w-full h-full overflow-hidden select-none">
     <canvas id="museum-canvas" class="block w-full h-full touch-none"></canvas>
 
-    <!-- Minimalist Architectural Skeleton Screen until First WebGL Frame Completes -->
+    <!-- Minimalist Architectural Skeleton Screen (Nested Rotated Corridor Frames) until First WebGL Frame Completes -->
     <div
       id="hall-3d-skeleton"
       aria-hidden="true"
       class="absolute inset-0 z-10 bg-[var(--bg-primary)] swiss-grid-bg flex flex-col items-center justify-center p-6 transition-opacity duration-500"
     >
-      <div class="flex flex-col items-center gap-5 w-full max-w-xs">
-        <div class="w-40 h-52 rounded-sm border border-[var(--border-hairline)] skeleton-shimmer p-3 flex flex-col justify-between shadow-sm">
-          <div class="w-full h-3/4 rounded-sm bg-[var(--bg-elevated)]/60"></div>
-          <div class="h-1.5 w-14 rounded-full bg-[var(--accent-soft)]"></div>
+      <div class="flex flex-col items-center gap-6">
+        <div class="relative w-44 h-44 flex items-center justify-center">
+          <div class="absolute inset-0 border-[6px] border-[var(--border-strong)]/40 skeleton-shimmer"></div>
+          <div class="w-32 h-32 border-[5px] border-[var(--accent)]/35 rotate-12 flex items-center justify-center">
+            <div class="w-20 h-20 border-[4px] border-[var(--border-strong)]/50 rotate-45 flex items-center justify-center">
+              <div class="w-3 h-3 rounded-full bg-[var(--accent)]/60"></div>
+            </div>
+          </div>
         </div>
-        <div class="w-32 h-16 rounded-md border border-[var(--border-hairline)] skeleton-shimmer"></div>
         <div class="font-catalog text-[11px] tracking-[0.18em] text-[var(--text-muted)] uppercase">
-          LIGHTNING // 正在铺设展厅光影...
+          LIGHTNING // 正在展开无尽旋转回廊...
         </div>
       </div>
     </div>
 
-    <!-- Full-Viewport SVG Spatial Leader Line linking 3D Model to Frosted Plaque -->
+    <!-- Full-Viewport SVG Spatial Leader Lines linking 3D Models to Frosted Plaques -->
     <svg
       id="plaque-leader-svg"
-      class="hidden min-[900px]:block pointer-events-none fixed inset-0 z-10 w-full h-full transition-opacity duration-200"
+      class="hidden min-[900px]:block pointer-events-none fixed inset-0 z-10 w-full h-full transition-opacity duration-300"
       aria-hidden="true"
     >
-      <polyline
-        id="plaque-leader-line"
-        points="0,0 0,0 0,0"
-        fill="none"
-        stroke="var(--accent)"
-        stroke-opacity="0.55"
-        stroke-width="1.25"
-      />
-      <circle
-        id="plaque-leader-ring"
-        cx="0"
-        cy="0"
-        r="7"
-        fill="none"
-        stroke="var(--accent)"
-        stroke-opacity="0.45"
-        stroke-width="1"
-      />
-      <circle
-        id="plaque-leader-dot"
-        cx="0"
-        cy="0"
-        r="2.8"
-        fill="var(--accent)"
-      />
+      {pavilions.map((_, idx) => (
+        <g data-leader-index={idx} class="leader-spatial" style="visibility: hidden">
+          <polyline
+            data-leader-line
+            points="0,0 0,0 0,0"
+            fill="none"
+            stroke="var(--accent)"
+            stroke-opacity="0.55"
+            stroke-width="1.25"
+          />
+          <circle
+            data-leader-ring
+            cx="0"
+            cy="0"
+            r="7"
+            fill="none"
+            stroke="var(--accent)"
+            stroke-opacity="0.45"
+            stroke-width="1"
+          />
+          <circle
+            data-leader-dot
+            cx="0"
+            cy="0"
+            r="2.8"
+            fill="var(--accent)"
+          />
+        </g>
+      ))}
     </svg>
 
     <!-- Interactive Live 24h Lighting & Skylight Control (positioned cleanly beneath floating avatar) -->
-    <div class="fixed top-[84px] left-5 z-20 hidden lg:block">
+    <div id="hall-sun-control" class="fixed top-[84px] left-5 z-20 hidden lg:block transition-opacity duration-300">
       <div class="relative frosted-plaque rounded-xl px-3.5 py-2.5 w-64 space-y-1.5">
         <div class="flex items-center justify-between gap-2 text-[11px] font-catalog">
           <span class="text-[var(--text-secondary)]">展厅光影时段</span>
@@ -152,7 +158,7 @@ const first = pavilions[0];
     </div>
 
     <!-- Top-Right Hall Controls (replaces top bar neatly) -->
-    <div id="hall-top-controls" class="fixed top-3 right-3 sm:top-5 sm:right-5 z-30 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 transition-opacity duration-200">
+    <div id="hall-top-controls" class="fixed top-3 right-3 sm:top-5 sm:right-5 z-30 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 transition-opacity duration-300">
       <button
         type="button"
         data-open-cmd
@@ -197,67 +203,72 @@ const first = pavilions[0];
       id="drag-inspect-hint"
       class="hidden md:block pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-20 glass-panel-strong px-3.5 py-1 rounded-full font-catalog text-[11px] text-[var(--text-secondary)] shadow-sm transition-opacity duration-500"
     >
-      按住拖拽可 360° 检视展品 · 滚轮 / 方向键漫游
+      滚轮 / 方向键穿越无尽旋转回廊 · 拖拽可 360° 检视侧展品
     </div>
 
-    <!-- True Translucent Frosted Glass Pavilion Plaque (Snugly Anchored Next to 3D Model on Desktop, Docked Bottom on Mobile) -->
-    <article
-      id="exhibit-plaque"
-      class="frosted-plaque fixed z-20 rounded-2xl p-4 sm:p-6 transition-opacity duration-200 will-change-transform max-[899px]:!transform-none max-[899px]:inset-x-3 max-[899px]:bottom-[68px] max-[899px]:top-auto max-[899px]:w-auto min-[900px]:top-0 min-[900px]:left-0 min-[900px]:w-[360px]"
-    >
-      <div class="relative z-10">
-        <div class="flex items-center justify-between gap-2 pb-2 sm:pb-3 border-b border-[var(--border-hairline)]">
-          <span id="plaque-catalog" class="font-catalog text-xs tracking-[0.16em] text-[var(--accent)] font-semibold">
-            {first?.indexNo} / {first?.code}
-          </span>
-          <span class="font-catalog text-[11px] text-[var(--text-muted)]">
-            SWISS PAVILION
-          </span>
-        </div>
-
-        <h2 id="plaque-title" class="mt-2 sm:mt-3 font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-          {first?.title}
-        </h2>
-        <p id="plaque-subtitle" class="mt-0.5 sm:mt-1 text-xs sm:text-sm font-medium text-[var(--accent)]">
-          {first?.subtitle}
-        </p>
-        <p id="plaque-summary" class="mt-1.5 sm:mt-2.5 text-xs sm:text-[14px] text-[var(--text-secondary)] leading-relaxed line-clamp-2 sm:line-clamp-none">
-          {first?.summary}
-        </p>
-
-        <div id="plaque-metrics" class="mt-4 hidden sm:grid grid-cols-3 gap-2">
-          {first?.metrics.map((m) => (
-            <div class="rounded-lg px-2.5 py-2 border" style="background: var(--metric-bg); border-color: var(--metric-border);">
-              <div class="font-catalog text-[10px] text-[var(--text-muted)]">{m.label}</div>
-              <div class="font-display text-base font-bold text-[var(--text-primary)]">{m.value}</div>
+    <!-- Persistent Spatial Frosted Glass Pavilion Plaques (Each Bay Cycles Smoothly in 3D Depth) -->
+    <div id="exhibit-plaques-layer" class="transition-opacity duration-300">
+      {pavilions.map((p, idx) => (
+        <article
+          data-plaque-index={idx}
+          data-plaque-active={idx === 0 ? 'true' : 'false'}
+          class="plaque-spatial origin-top-left frosted-plaque fixed z-20 rounded-2xl p-4 sm:p-6 will-change-transform max-[899px]:!transform-none max-[899px]:inset-x-3 max-[899px]:bottom-[68px] max-[899px]:top-auto max-[899px]:w-auto min-[900px]:top-0 min-[900px]:left-0 min-[900px]:w-[360px]"
+          style={idx === 0 ? '' : 'visibility: hidden'}
+        >
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2 pb-2 sm:pb-3 border-b border-[var(--border-hairline)]">
+              <span class="font-catalog text-xs tracking-[0.16em] text-[var(--accent)] font-semibold">
+                {p.indexNo} / {p.code}
+              </span>
+              <span class="font-catalog text-[11px] text-[var(--text-muted)]">
+                SWISS PAVILION
+              </span>
             </div>
-          ))}
-        </div>
 
-        <div class="mt-3 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3">
-          <a
-            id="plaque-enter-link"
-            href={first?.href}
-            data-portal-link
-            class="btn-tactile inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-90"
-          >
-            <span id="plaque-enter-label">{first?.ctaLabel}</span>
-            <span aria-hidden="true">→</span>
-          </a>
+            <h2 class="mt-2 sm:mt-3 font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+              {p.title}
+            </h2>
+            <p class="mt-0.5 sm:mt-1 text-xs sm:text-sm font-medium text-[var(--accent)]">
+              {p.subtitle}
+            </p>
+            <p class="mt-1.5 sm:mt-2.5 text-xs sm:text-[14px] text-[var(--text-secondary)] leading-relaxed line-clamp-2 sm:line-clamp-none">
+              {p.summary}
+            </p>
 
-          <button
-            type="button"
-            id="plaque-inspect-btn"
-            class="btn-tactile px-3.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/70 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
-          >
-            聚焦预览
-          </button>
-        </div>
-      </div>
-    </article>
+            <div class="mt-4 hidden sm:grid grid-cols-3 gap-2">
+              {p.metrics.map((m) => (
+                <div class="rounded-lg px-2.5 py-2 border" style="background: var(--metric-bg); border-color: var(--metric-border);">
+                  <div class="font-catalog text-[10px] text-[var(--text-muted)]">{m.label}</div>
+                  <div class="font-display text-base font-bold text-[var(--text-primary)]">{m.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div class="mt-3 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3">
+              <a
+                href={p.href}
+                data-portal-link
+                class="btn-tactile inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-90"
+              >
+                <span>{p.ctaLabel}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+
+              <button
+                type="button"
+                data-inspect-index={idx}
+                class="btn-tactile px-3.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/70 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+              >
+                聚焦预览
+              </button>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
 
     <!-- Bottom Swiss Architectural Index Rail with Smooth Sliding Pill -->
-    <div id="hall-bottom-rail" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 sm:gap-1.5 frosted-plaque rounded-xl px-1.5 sm:px-2 py-1 sm:py-1.5 max-w-[calc(100vw-24px)] transition-opacity duration-200">
+    <div id="hall-bottom-rail" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 sm:gap-1.5 frosted-plaque rounded-xl px-1.5 sm:px-2 py-1 sm:py-1.5 max-w-[calc(100vw-24px)] transition-opacity duration-300">
       <button
         type="button"
         id="rail-prev-btn"
@@ -300,13 +311,15 @@ const first = pavilions[0];
       </button>
     </div>
 
-    <!-- Seamless Focus Preview Drawer (Live Page Preview inside 3D Hall) -->
+    <!-- Subtle Directional Scrim + Seamless Focus Preview Drawer (Live Page Preview inside 3D Hall) -->
+    <div id="focus-scrim" aria-hidden="true" data-side="right" class="focus-scrim"></div>
     <aside
       id="focus-detail-drawer"
       aria-hidden="true"
-      class="hidden fixed top-0 right-0 bottom-0 z-30 w-full max-w-xl glass-panel-strong border-y-0 border-r-0 overflow-y-auto p-6 sm:p-8 shadow-2xl"
+      data-side="right"
+      class="focus-drawer fixed z-30 w-full max-w-xl glass-panel-strong border-y-0 overflow-y-auto p-6 sm:p-8 shadow-2xl"
     >
-      <div class="flex items-center justify-between gap-4 pb-5 border-b border-[var(--border-hairline)]">
+      <div class="focus-stagger flex items-center justify-between gap-4 pb-5 border-b border-[var(--border-hairline)]" style="--stagger-i: 0">
         <button
           type="button"
           id="focus-back-btn"
@@ -328,7 +341,7 @@ const first = pavilions[0];
       </div>
 
       <div class="mt-6 space-y-6">
-        <div>
+        <div class="focus-stagger" style="--stagger-i: 1">
           <div id="focus-catalog" class="font-catalog text-xs tracking-[0.18em] text-[var(--accent)] font-semibold"></div>
           <h2 id="focus-title" class="mt-2 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]"></h2>
           <p id="focus-subtitle" class="mt-1.5 text-sm font-medium text-[var(--accent)]"></p>
@@ -338,7 +351,7 @@ const first = pavilions[0];
         <div id="focus-metrics" class="grid grid-cols-3 gap-3"></div>
 
         <div class="space-y-3">
-          <div class="font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+          <div class="focus-stagger font-catalog text-xs uppercase tracking-[0.18em] text-[var(--accent)]" style="--stagger-i: 3">
             馆藏实时预览 / LIVE DIRECTORY
           </div>
           <ul id="focus-preview-list" class="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]"></ul>
@@ -437,20 +450,11 @@ const first = pavilions[0];
     let autoTourOn = false;
     let disposed = false;
 
-    const plaque = document.getElementById('exhibit-plaque');
+    const plaquesLayer = document.getElementById('exhibit-plaques-layer');
+    const plaqueCards = Array.from(document.querySelectorAll<HTMLElement>('[data-plaque-index]'));
+    const inspectButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-inspect-index]'));
     const leaderSvg = document.getElementById('plaque-leader-svg');
-    const leaderLine = document.getElementById('plaque-leader-line');
-    const leaderRing = document.getElementById('plaque-leader-ring');
-    const leaderDot = document.getElementById('plaque-leader-dot');
-
-    const plaqueCatalog = document.getElementById('plaque-catalog');
-    const plaqueTitle = document.getElementById('plaque-title');
-    const plaqueSubtitle = document.getElementById('plaque-subtitle');
-    const plaqueSummary = document.getElementById('plaque-summary');
-    const plaqueMetrics = document.getElementById('plaque-metrics');
-    const plaqueEnterLink = document.getElementById('plaque-enter-link') as HTMLAnchorElement | null;
-    const plaqueEnterLabel = document.getElementById('plaque-enter-label');
-    const plaqueInspectBtn = document.getElementById('plaque-inspect-btn');
+    const leaderGroups = Array.from(document.querySelectorAll<SVGGElement>('[data-leader-index]'));
 
     const sunSlider = document.getElementById('sun-hour-slider') as HTMLInputElement | null;
     const sunLabel = document.getElementById('sun-hour-label');
@@ -461,6 +465,8 @@ const first = pavilions[0];
     const shutterCurtain = document.getElementById('swiss-shutter-curtain');
     const telemetryEl = document.getElementById('hall-telemetry');
     const toolDock = document.getElementById('museum-tool-dock');
+    const avatarCluster = document.getElementById('hall-avatar-cluster');
+    const sunControl = document.getElementById('hall-sun-control');
     const avatarBtn = document.getElementById('hall-avatar-btn');
     const avatarMenu = document.getElementById('hall-avatar-menu');
     const hallThemeBtn = document.querySelector<HTMLButtonElement>('[data-hall-theme-toggle]');
@@ -494,6 +500,7 @@ const first = pavilions[0];
     };
     document.addEventListener('click', onDocClick);
 
+    const focusScrim = document.getElementById('focus-scrim');
     const focusDrawer = document.getElementById('focus-detail-drawer');
     const focusBackBtn = document.getElementById('focus-back-btn');
     const focusFullpageLink = document.getElementById('focus-fullpage-link') as HTMLAnchorElement | null;
@@ -563,27 +570,10 @@ const first = pavilions[0];
       }
     }
 
-    function renderPlaque(idx: number) {
-      const p = pavilions[idx];
-      if (!p) return;
-      if (plaqueCatalog) plaqueCatalog.textContent = `${p.indexNo} / ${p.code}`;
-      if (plaqueTitle) plaqueTitle.textContent = p.title;
-      if (plaqueSubtitle) plaqueSubtitle.textContent = p.subtitle;
-      if (plaqueSummary) plaqueSummary.textContent = p.summary;
-      if (plaqueEnterLink) plaqueEnterLink.href = p.href;
-      if (plaqueEnterLabel) plaqueEnterLabel.textContent = p.ctaLabel;
-
-      if (plaqueMetrics) {
-        plaqueMetrics.innerHTML = p.metrics
-          .map(
-            (m) =>
-              `<div class="rounded-lg px-2.5 py-2 border" style="background: var(--metric-bg); border-color: var(--metric-border);">
-                <div class="font-catalog text-[10px] text-[var(--text-muted)]">${escapeText(m.label)}</div>
-                <div class="font-display text-base font-bold text-[var(--text-primary)]">${escapeText(m.value)}</div>
-              </div>`
-          )
-          .join('');
-      }
+    function syncActivePavilionUI(idx: number) {
+      plaqueCards.forEach((card) => {
+        card.dataset.plaqueActive = Number(card.dataset.plaqueIndex) === idx ? 'true' : 'false';
+      });
 
       railButtons.forEach((btn, i) => {
         if (i === idx) {
@@ -595,6 +585,64 @@ const first = pavilions[0];
         }
       });
       moveRailSlider(idx);
+    }
+
+    let focusOpenRaf = 0;
+
+    function setFocusUI(
+      open: boolean,
+      options?: { side?: 'left' | 'right'; instant?: boolean }
+    ) {
+      window.cancelAnimationFrame(focusOpenRaf);
+      focusOpenRaf = 0;
+
+      const side = options?.side;
+      const instant = Boolean(options?.instant);
+
+      if (focusDrawer) {
+        if (instant) {
+          focusDrawer.classList.add('is-positioning');
+        }
+        if (side && focusDrawer.dataset.side !== side) {
+          focusDrawer.classList.add('is-positioning');
+          focusDrawer.dataset.side = side;
+        }
+        if (focusDrawer.classList.contains('is-positioning')) {
+          void focusDrawer.offsetWidth;
+        }
+        focusDrawer.setAttribute('aria-hidden', String(!open));
+        if (open) {
+          focusDrawer.scrollTop = 0;
+          focusOpenRaf = window.requestAnimationFrame(() => {
+            focusOpenRaf = 0;
+            focusDrawer.classList.remove('is-positioning');
+            focusDrawer.classList.add('is-open');
+          });
+        } else {
+          focusDrawer.classList.remove('is-open');
+          if (instant) {
+            void focusDrawer.offsetWidth;
+          }
+          focusDrawer.classList.remove('is-positioning');
+        }
+      }
+
+      if (focusScrim) {
+        if (side) focusScrim.dataset.side = side;
+        focusScrim.classList.toggle('is-open', open);
+      }
+
+      const fadeTargets = [plaquesLayer, topControls, bottomRail, toolDock, avatarCluster, sunControl];
+      fadeTargets.forEach((el) => {
+        if (!el) return;
+        el.classList.toggle('opacity-0', open);
+        el.classList.toggle('pointer-events-none', open);
+      });
+      leaderSvg?.classList.toggle('opacity-0', open);
+      if (open) {
+        dragHint?.classList.add('opacity-0');
+        setAvatarMenuOpen(false);
+      }
     }
 
     function openFocusDetail(idx: number) {
@@ -610,8 +658,8 @@ const first = pavilions[0];
       if (focusMetrics) {
         focusMetrics.innerHTML = p.metrics
           .map(
-            (m) =>
-              `<div class="rounded-lg bg-[var(--bg-tint)] px-3 py-2.5">
+            (m, i) =>
+              `<div class="focus-stagger rounded-lg bg-[var(--bg-tint)] px-3 py-2.5" style="--stagger-i: ${2 + i * 0.4}">
                 <div class="font-catalog text-[11px] text-[var(--text-muted)]">${escapeText(m.label)}</div>
                 <div class="font-display text-xl font-bold text-[var(--text-primary)]">${escapeText(m.value)}</div>
               </div>`
@@ -621,10 +669,10 @@ const first = pavilions[0];
 
       if (focusPreviewList) {
         focusPreviewList.innerHTML = p.previewItems
-          .map((item) => {
+          .map((item, i) => {
             const targetAttr = item.external ? 'target="_blank" rel="noopener noreferrer"' : '';
             return `
-              <li>
+              <li class="focus-stagger" style="--stagger-i: ${4 + i}">
                 <a href="${escapeText(item.href)}" ${targetAttr} class="py-3.5 flex items-center justify-between gap-4 group">
                   <div class="min-w-0">
                     <div class="font-catalog text-[11px] text-[var(--accent)]">${escapeText(item.kicker)}</div>
@@ -638,24 +686,12 @@ const first = pavilions[0];
           .join('');
       }
 
-      focusDrawer.classList.remove('hidden');
-      focusDrawer.setAttribute('aria-hidden', 'false');
-      plaque?.classList.add('opacity-0', 'pointer-events-none');
-      leaderSvg?.classList.add('opacity-0');
-      topControls?.classList.add('opacity-0', 'pointer-events-none');
-      bottomRail?.classList.add('opacity-0', 'pointer-events-none');
-      toolDock?.classList.add('opacity-0', 'pointer-events-none');
-      dragHint?.classList.add('opacity-0');
+      const drawerSide: 'left' | 'right' = idx % 2 === 0 ? 'right' : 'left';
+      setFocusUI(true, { side: drawerSide });
     }
 
     function closeFocusDetail() {
-      focusDrawer?.classList.add('hidden');
-      focusDrawer?.setAttribute('aria-hidden', 'true');
-      plaque?.classList.remove('opacity-0', 'pointer-events-none');
-      leaderSvg?.classList.remove('opacity-0');
-      topControls?.classList.remove('opacity-0', 'pointer-events-none');
-      bottomRail?.classList.remove('opacity-0', 'pointer-events-none');
-      toolDock?.classList.remove('opacity-0', 'pointer-events-none');
+      setFocusUI(false);
       museum?.exitFocus();
     }
 
@@ -721,37 +757,68 @@ const first = pavilions[0];
         },
         onStateChange: (snap) => {
           activeIndex = snap.activeIndex;
-          renderPlaque(snap.activeIndex);
+          syncActivePavilionUI(snap.activeIndex);
           if (snap.mode === 'walk') {
-            focusDrawer?.classList.add('hidden');
-            plaque?.classList.remove('opacity-0', 'pointer-events-none');
-            leaderSvg?.classList.remove('opacity-0');
-            topControls?.classList.remove('opacity-0', 'pointer-events-none');
-            bottomRail?.classList.remove('opacity-0', 'pointer-events-none');
-            toolDock?.classList.remove('opacity-0', 'pointer-events-none');
+            setFocusUI(false);
           }
         },
-        onAnchorFrame: ({ anchorX, anchorY, targetX, targetY, visible }) => {
-          if (!plaque || !leaderSvg || !leaderLine || !leaderRing || !leaderDot) return;
+        onAnchorFrame: (frames) => {
+          if (!leaderSvg) return;
           if (window.innerWidth < 900) {
-            plaque.style.transform = '';
+            plaqueCards.forEach((card) => {
+              card.style.transform = '';
+              card.style.removeProperty('--plaque-depth-opacity');
+              card.style.visibility = '';
+              card.style.zIndex = '';
+              card.classList.remove('is-far-faded');
+            });
             leaderSvg.classList.add('opacity-0');
             return;
           }
-          plaque.style.transform = `translate3d(${anchorX.toFixed(1)}px, ${anchorY.toFixed(1)}px, 0)`;
 
-          const elbowX = anchorX - 18;
-          const cardAttachY = anchorY + 46;
-          leaderLine.setAttribute(
-            'points',
-            `${targetX.toFixed(1)},${targetY.toFixed(1)} ${elbowX.toFixed(1)},${cardAttachY.toFixed(1)} ${anchorX.toFixed(1)},${cardAttachY.toFixed(1)}`
-          );
-          leaderRing.setAttribute('cx', targetX.toFixed(1));
-          leaderRing.setAttribute('cy', targetY.toFixed(1));
-          leaderDot.setAttribute('cx', targetX.toFixed(1));
-          leaderDot.setAttribute('cy', targetY.toFixed(1));
+          let anyLeaderVisible = false;
+          for (const frame of frames) {
+            const card = plaqueCards[frame.index];
+            if (card) {
+              card.style.transform = `translate3d(${frame.anchorX.toFixed(1)}px, ${frame.anchorY.toFixed(1)}px, 0) scale(${frame.scale.toFixed(3)})`;
+              card.style.setProperty('--plaque-depth-opacity', frame.opacity.toFixed(3));
+              card.style.zIndex = String(Math.round(18 + frame.scale * 10));
+              card.style.visibility = frame.visible ? 'visible' : 'hidden';
+              card.classList.toggle('is-far-faded', !frame.visible || frame.opacity < 0.25);
+            }
 
-          leaderSvg.classList.toggle('opacity-0', !visible);
+            const group = leaderGroups[frame.index];
+            if (group) {
+              const showLeader = frame.visible && frame.opacity > 0.02;
+              if (showLeader) anyLeaderVisible = true;
+              group.style.visibility = showLeader ? 'visible' : 'hidden';
+              group.style.setProperty('--leader-depth-opacity', frame.opacity.toFixed(3));
+              const line = group.querySelector<SVGPolylineElement>('[data-leader-line]');
+              const ring = group.querySelector<SVGCircleElement>('[data-leader-ring]');
+              const dot = group.querySelector<SVGCircleElement>('[data-leader-dot]');
+              if (line && ring && dot) {
+                const cardEdgeX =
+                  frame.attachSide === 'right'
+                    ? frame.anchorX + 360 * frame.scale
+                    : frame.anchorX;
+                const elbowX =
+                  frame.attachSide === 'right'
+                    ? cardEdgeX + 18 * frame.scale
+                    : cardEdgeX - 18 * frame.scale;
+                const cardAttachY = frame.anchorY + 46 * frame.scale;
+                line.setAttribute(
+                  'points',
+                  `${frame.targetX.toFixed(1)},${frame.targetY.toFixed(1)} ${elbowX.toFixed(1)},${cardAttachY.toFixed(1)} ${cardEdgeX.toFixed(1)},${cardAttachY.toFixed(1)}`
+                );
+                ring.setAttribute('cx', frame.targetX.toFixed(1));
+                ring.setAttribute('cy', frame.targetY.toFixed(1));
+                dot.setAttribute('cx', frame.targetX.toFixed(1));
+                dot.setAttribute('cy', frame.targetY.toFixed(1));
+              }
+            }
+          }
+
+          leaderSvg.classList.toggle('opacity-0', !anyLeaderVisible);
         },
         onInspect: (idx) => {
           openFocusDetail(idx);
@@ -768,7 +835,7 @@ const first = pavilions[0];
           const idxStr = String(bayIdx + 1).padStart(2, '0');
           const totStr = String(pavilions.length).padStart(2, '0');
           const sign = cameraX >= 0 ? '+' : '';
-          telemetryEl.textContent = `BAY ${idxStr}/${totStr} · X ${sign}${cameraX.toFixed(1)}m`;
+          telemetryEl.textContent = `BAY ${idxStr}/${totStr} · Z ${sign}${cameraX.toFixed(1)}m`;
         },
         onDegradeTo2D: () => {
           show2DMode();
@@ -776,10 +843,12 @@ const first = pavilions[0];
       });
     }
 
-    plaque?.addEventListener('pointermove', (e) => {
-      const rect = plaque.getBoundingClientRect();
-      plaque.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-      plaque.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    plaqueCards.forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      });
     });
 
     let shutterSafetyTimer = 0;
@@ -802,13 +871,7 @@ const first = pavilions[0];
     function resetPortalUI() {
       window.clearTimeout(shutterSafetyTimer);
       shutterCurtain?.classList.remove('is-active');
-      focusDrawer?.classList.add('hidden');
-      focusDrawer?.setAttribute('aria-hidden', 'true');
-      plaque?.classList.remove('opacity-0', 'pointer-events-none');
-      leaderSvg?.classList.remove('opacity-0');
-      topControls?.classList.remove('opacity-0', 'pointer-events-none');
-      bottomRail?.classList.remove('opacity-0', 'pointer-events-none');
-      toolDock?.classList.remove('opacity-0', 'pointer-events-none');
+      setFocusUI(false, { instant: true });
       museum?.resetPortalState();
     }
 
@@ -823,8 +886,8 @@ const first = pavilions[0];
     };
     const onDockPopover = (e: Event) => {
       const open = Boolean((e as CustomEvent<{ open?: boolean }>).detail?.open);
-      plaque?.classList.toggle('opacity-0', open);
-      plaque?.classList.toggle('pointer-events-none', open);
+      plaquesLayer?.classList.toggle('opacity-0', open);
+      plaquesLayer?.classList.toggle('pointer-events-none', open);
       leaderSvg?.classList.toggle('opacity-0', open);
     };
     const onPageHide = () => {
@@ -847,7 +910,12 @@ const first = pavilions[0];
       syncSunUI(getBeijingDefaultSunHour());
     });
 
-    plaqueInspectBtn?.addEventListener('click', () => museum?.focusExhibit(activeIndex));
+    inspectButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.inspectIndex);
+        if (!Number.isNaN(idx)) museum?.focusExhibit(idx);
+      });
+    });
     focusBackBtn?.addEventListener('click', closeFocusDetail);
     railPrevBtn?.addEventListener('click', () => museum?.prevExhibit());
     railNextBtn?.addEventListener('click', () => museum?.nextExhibit());
@@ -886,6 +954,8 @@ const first = pavilions[0];
 
     cleanupHall = () => {
       disposed = true;
+      window.cancelAnimationFrame(focusOpenRaf);
+      focusOpenRaf = 0;
       window.clearTimeout(shutterSafetyTimer);
       window.clearTimeout(skeletonSafetyTimer);
       window.clearTimeout(skeletonHideTimer);
@@ -901,6 +971,8 @@ const first = pavilions[0];
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('resize', onResize);
       toolDock?.classList.remove('opacity-0', 'pointer-events-none');
+      avatarCluster?.classList.remove('opacity-0', 'pointer-events-none');
+      sunControl?.classList.remove('opacity-0', 'pointer-events-none');
       if (museum) {
         museum.dispose();
         museum = null;
@@ -908,7 +980,7 @@ const first = pavilions[0];
     };
 
     const caps = detectMuseumCapabilities();
-    renderPlaque(0);
+    syncActivePavilionUI(0);
     if (caps.canRun3D) {
       void init3DMode();
     } else {

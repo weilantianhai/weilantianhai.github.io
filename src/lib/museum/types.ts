@@ -55,11 +55,15 @@ export interface MuseumThemePalette {
 }
 
 export interface AnchorFrameData {
+  index: number;
   anchorX: number;
   anchorY: number;
   targetX: number;
   targetY: number;
+  scale: number;
+  opacity: number;
   visible: boolean;
+  attachSide?: 'left' | 'right';
 }
 
 export interface MuseumStateSnapshot {
@@ -75,7 +79,7 @@ export interface MuseumOptions {
   initialSunHour?: number;
   avatarUrl?: string;
   onStateChange: (snapshot: MuseumStateSnapshot) => void;
-  onAnchorFrame?: (data: AnchorFrameData) => void;
+  onAnchorFrame?: (frames: AnchorFrameData[]) => void;
   onFirstFrame?: () => void;
   onInspect: (index: number) => void;
   onDragInteract?: () => void;

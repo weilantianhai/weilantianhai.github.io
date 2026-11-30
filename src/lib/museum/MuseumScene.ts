@@ -8,12 +8,15 @@ import { getAccentHex, onAccentChange } from '@/lib/accent';
 import { onThemeChange } from '@/lib/theme';
 import type { ThemeMode } from '@/types/index';
 import { FpsGuard } from './capabilities';
-import { buildMuseumEnvironment } from './environment';
+import { buildMuseumEnvironment, CORRIDOR_BAY_SPAN_Z } from './environment';
 import { createPavilionRuntime } from './exhibits';
 import { computeMuseumLighting } from './lighting';
 import { createArchitecturalTextures } from './textures';
 import { MUSEUM_PALETTES } from './theme-palettes';
-import type { ExhibitRuntime, MuseumOptions } from './types';
+import type { AnchorFrameData, ExhibitRuntime, MuseumOptions } from './types';
+
+const DUST_CORE_DAY = new THREE.Color('#fffdf7');
+const DUST_CORE_NIGHT = new THREE.Color('#ffefc8');
 
 export class MuseumScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -38,6 +41,8 @@ export class MuseumScene {
   private currentTheme: ThemeMode;
   private isDarkPlaque: boolean;
   private activeIndex = 0;
+  private targetPhase = 0;
+  private smoothPhase = 0;
   private mode: 'walk' | 'focus' = 'walk';
   private diveMode = false;
   private hoveredIndex: number | null = null;
@@ -45,7 +50,6 @@ export class MuseumScene {
   private overlaysBlocked = false;
   private sunHour = 10.5;
   private autoTourEnabled = false;
-  private autoTourTimer = 0;
   private telemetryTimer = 0;
 
   // 360° Drag-to-Inspect inertia state per pavilion
@@ -63,18 +67,25 @@ export class MuseumScene {
 
   private pointerX = 0;
   private pointerY = 0;
-  private camPos = new THREE.Vector3(1.05, 2.42, 6.45);
-  private lookAtPos = new THREE.Vector3(0.92, 1.66, 0);
-  private anchorWorld = new THREE.Vector3();
+  private camPos = new THREE.Vector3(0, -0.22, 5.55);
+  private lookAtPos = new THREE.Vector3(0, -0.24, -22);
   private targetWorld = new THREE.Vector3();
-  private anchorProjected = new THREE.Vector3();
   private targetProjected = new THREE.Vector3();
+  private readonly tempAnchorWorld = new THREE.Vector3();
+  private readonly tempAnchorProjected = new THREE.Vector3();
+  private readonly tempViewPos = new THREE.Vector3();
 
-  private smoothAnchorX = 0;
-  private smoothAnchorY = 0;
-  private smoothTargetX = 0;
-  private smoothTargetY = 0;
-  private hasInitialAnchor = false;
+  private bayAnchorStates: Array<{
+    anchorX: number;
+    anchorY: number;
+    targetX: number;
+    targetY: number;
+    scale: number;
+    opacity: number;
+    prevDepth: number;
+    initialized: boolean;
+  }> = [];
+  private manualBiasFactor = 1;
 
   private wheelAccumulator = 0;
   private lastWheelSwitch = 0;
@@ -131,16 +142,17 @@ export class MuseumScene {
     this.scene.environmentIntensity = initialLighting.envIntensity;
 
     this.camera = new THREE.PerspectiveCamera(
-      compact ? 48 : 40,
+      compact ? 56 : 46,
       window.innerWidth / Math.max(1, window.innerHeight),
       0.1,
-      120
+      180
     );
     if (compact) {
-      this.camPos.set(0, 2.2, 7.25);
-      this.lookAtPos.set(0, 1.22, 0);
+      this.camPos.set(0, -0.32, 6.75);
+      this.lookAtPos.set(0, -0.52, -22);
     }
     this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.lookAtPos);
 
     this.hemiLight = new THREE.HemisphereLight(
       initialLighting.hemiSkyColor.getHex(),
@@ -157,14 +169,15 @@ export class MuseumScene {
     const shadowSize = compact ? 1024 : 2048;
     this.skylight.shadow.mapSize.set(shadowSize, shadowSize);
     this.skylight.shadow.camera.near = 1;
-    this.skylight.shadow.camera.far = 36;
-    this.skylight.shadow.camera.left = -7.2;
-    this.skylight.shadow.camera.right = 7.2;
-    this.skylight.shadow.camera.top = 7.2;
-    this.skylight.shadow.camera.bottom = -7.2;
+    this.skylight.shadow.camera.far = 48;
+    this.skylight.shadow.camera.left = -11;
+    this.skylight.shadow.camera.right = 11;
+    this.skylight.shadow.camera.top = 11;
+    this.skylight.shadow.camera.bottom = -11;
     this.skylight.shadow.bias = -0.0003;
     this.skylight.shadow.normalBias = 0.018;
     this.skylight.shadow.radius = 1.8;
+    this.skylight.target.position.set(0, -0.35, -6.0);
     this.scene.add(this.skylight);
     this.scene.add(this.skylight.target);
 
@@ -172,11 +185,11 @@ export class MuseumScene {
       initialLighting.rimColor.getHex(),
       initialLighting.rimIntensity
     );
-    this.rimLight.position.set(10, 7, -8);
+    this.rimLight.position.set(0, 4, -18);
     this.scene.add(this.rimLight);
 
     this.textures = createArchitecturalTextures();
-    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, initialPalette, !compact);
+    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, initialPalette, false);
     const initialAccentHex = getAccentHex(undefined, initialTheme);
     this.env.cobaltMat.color.set(initialAccentHex);
 
@@ -189,13 +202,22 @@ export class MuseumScene {
         options.avatarUrl
       );
       const anchor = new THREE.Group();
-      anchor.position.set(bay.x, bay.exhibitAnchorY, bay.z);
       anchor.add(runtime.group);
-      this.scene.add(anchor);
+      bay.exhibitMount.add(anchor);
       this.pavilionAnchors.push(anchor);
       this.pavilionRuntimes.push(runtime);
       this.userSpinY.push(0);
       this.userSpinX.push(0);
+      this.bayAnchorStates.push({
+        anchorX: 0,
+        anchorY: 0,
+        targetX: 0,
+        targetY: 0,
+        scale: 1,
+        opacity: 0,
+        prevDepth: 0,
+        initialized: false,
+      });
     });
 
     // Selective post-processing bloom with MSAA render target (desktop only for mobile smoothness)
@@ -224,6 +246,8 @@ export class MuseumScene {
     }
 
     this.env.setPlaqueTheme(this.isDarkPlaque);
+    this.env.dustMat.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+    this.env.updateCorridor(this.smoothPhase, 0);
     this.lerpLighting(1, true);
 
     this.fpsGuard = new FpsGuard(() => {
@@ -251,62 +275,65 @@ export class MuseumScene {
     this.sunHour = Math.max(0, Math.min(24, hour));
   }
 
-  private snapSkylightToActiveBay(): void {
-    const bay = this.env.bays[this.activeIndex];
-    const cx = bay ? bay.x : 0;
-    const cz = bay ? bay.z : 0;
-    const l = computeMuseumLighting(this.sunHour, this.currentTheme);
-    this.skylight.position.set(cx + l.sunPosOffset[0], l.sunPosOffset[1], cz + l.sunPosOffset[2]);
-    this.skylight.target.position.set(cx, 1.35, cz);
-    this.skylight.target.updateMatrixWorld();
-  }
-
-  private moveToExhibit(index: number): void {
-    const max = Math.max(0, this.env.bays.length - 1);
-    const clamped = Math.max(0, Math.min(max, index));
-    if (clamped === this.activeIndex) return;
-    this.activeIndex = clamped;
-    this.snapSkylightToActiveBay();
-    this.emitState();
+  private syncActiveIndex(): void {
+    const total = Math.max(1, this.env.bays.length);
+    const phase = this.autoTourEnabled ? this.smoothPhase : this.targetPhase;
+    const leadOffset = this.autoTourEnabled ? 0.65 : 0.5;
+    const rawSlot = Math.floor(phase + leadOffset);
+    const nextIdx = ((rawSlot % total) + total) % total;
+    if (nextIdx !== this.activeIndex) {
+      this.activeIndex = nextIdx;
+      this.emitState();
+    }
   }
 
   private stopAutoTourFromInteraction(): void {
     if (!this.autoTourEnabled) return;
     this.autoTourEnabled = false;
-    this.autoTourTimer = 0;
+    this.targetPhase = Math.round(this.smoothPhase);
+    this.syncActiveIndex();
     this.options.onAutoTourStop?.();
   }
 
   public setAutoTour(enabled: boolean): void {
     this.autoTourEnabled = enabled;
-    this.autoTourTimer = 0;
+    if (!enabled) {
+      this.targetPhase = Math.round(this.smoothPhase);
+      this.syncActiveIndex();
+    }
   }
 
   public setActiveIndex(index: number): void {
     this.stopAutoTourFromInteraction();
-    this.moveToExhibit(index);
+    const total = Math.max(1, this.env.bays.length);
+    const clamped = Math.max(0, Math.min(total - 1, index));
+    const basePhase = Math.round(this.targetPhase);
+    const curMod = ((basePhase % total) + total) % total;
+    let delta = clamped - curMod;
+    if (delta <= -total * 0.5) delta += total;
+    if (delta > total * 0.5) delta -= total;
+    this.targetPhase = basePhase + delta;
+    this.syncActiveIndex();
   }
 
   public nextExhibit(): void {
-    const total = this.env.bays.length;
-    if (total === 0) return;
+    if (this.env.bays.length === 0) return;
     this.stopAutoTourFromInteraction();
-    this.moveToExhibit((this.activeIndex + 1) % total);
+    this.targetPhase = Math.round(this.targetPhase) + 1;
+    this.syncActiveIndex();
   }
 
   public prevExhibit(): void {
-    const total = this.env.bays.length;
-    if (total === 0) return;
+    if (this.env.bays.length === 0) return;
     this.stopAutoTourFromInteraction();
-    this.moveToExhibit((this.activeIndex - 1 + total) % total);
+    this.targetPhase = Math.round(this.targetPhase) - 1;
+    this.syncActiveIndex();
   }
 
   public focusExhibit(index?: number): void {
     this.stopAutoTourFromInteraction();
     if (typeof index === 'number') {
-      const max = Math.max(0, this.env.bays.length - 1);
-      this.activeIndex = Math.max(0, Math.min(max, index));
-      this.snapSkylightToActiveBay();
+      this.setActiveIndex(index);
     }
     this.mode = 'focus';
     this.emitState();
@@ -325,6 +352,7 @@ export class MuseumScene {
 
   public triggerPortalDive(): Promise<void> {
     this.diveMode = true;
+    this.targetPhase += 0.75;
     return new Promise((resolve) => {
       window.setTimeout(resolve, 260);
     });
@@ -335,13 +363,23 @@ export class MuseumScene {
     this.mode = 'walk';
     this.focusFactor = 0;
     this.overlaysBlocked = false;
-    const bay = this.env.bays[this.activeIndex];
-    if (bay) {
-      this.camPos.set(bay.x + 1.05, 2.42, bay.z + 6.45);
-      this.lookAtPos.set(bay.x + 0.92, 1.66, bay.z);
-      this.camera.position.copy(this.camPos);
-      this.camera.lookAt(this.lookAtPos);
+    this.targetPhase = Math.round(this.targetPhase);
+    this.smoothPhase = this.targetPhase;
+    this.bayAnchorStates.forEach((s) => {
+      s.initialized = false;
+    });
+    this.syncActiveIndex();
+    const compact = this.isCompactViewport();
+    if (compact) {
+      this.camPos.set(0, -0.32, 6.75);
+      this.lookAtPos.set(0, -0.52, -22);
+    } else {
+      this.camPos.set(0, -0.22, 5.55);
+      this.lookAtPos.set(0, -0.24, -22);
     }
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.lookAtPos);
+    this.env.updateCorridor(this.smoothPhase, this.elapsed);
     this.emitState();
   }
 
@@ -376,10 +414,11 @@ export class MuseumScene {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const compact = this.isCompactViewport();
-    this.camera.fov = compact ? 48 : 40;
+    this.camera.fov = compact ? 56 : 46;
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
+    this.env.dustMat.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
     this.renderer.setSize(width, height, false);
     this.composer?.setSize(width, height);
     this.bloomPass?.resolution.set(width, height);
@@ -481,12 +520,12 @@ export class MuseumScene {
   private onWheel = (e: WheelEvent): void => {
     if (this.mode === 'focus' || this.overlaysBlocked) return;
     const now = performance.now();
-    if (now - this.lastWheelSwitch < 360) return;
+    if (now - this.lastWheelSwitch < 320) return;
 
     const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     this.wheelAccumulator += delta;
 
-    if (Math.abs(this.wheelAccumulator) > 48) {
+    if (Math.abs(this.wheelAccumulator) > 42) {
       if (this.wheelAccumulator > 0) this.nextExhibit();
       else this.prevExhibit();
       this.wheelAccumulator = 0;
@@ -508,10 +547,10 @@ export class MuseumScene {
 
     if (this.mode === 'focus') return;
 
-    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'd' || e.key.toLowerCase() === 'w') {
       e.preventDefault();
       this.nextExhibit();
-    } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 's') {
       e.preventDefault();
       this.prevExhibit();
     } else if (e.key === 'Enter') {
@@ -529,12 +568,9 @@ export class MuseumScene {
       this.env.setPlaqueTheme(nextDarkPlaque);
     }
 
-    const activeBay = this.env.bays[this.activeIndex];
-    const cx = activeBay ? activeBay.x : 0;
-    const cz = activeBay ? activeBay.z : 0;
-    this.targetSunPos.set(cx + l.sunPosOffset[0], l.sunPosOffset[1], cz + l.sunPosOffset[2]);
+    this.targetSunPos.set(l.sunPosOffset[0], l.sunPosOffset[1], -6.0 + l.sunPosOffset[2]);
     this.skylight.position.lerp(this.targetSunPos, t);
-    this.skylight.target.position.set(cx, 1.35, cz);
+    this.skylight.target.position.set(0, -0.35, -6.0);
     this.skylight.target.updateMatrixWorld();
 
     this.env.setShaftTilt(l.shaftTilt);
@@ -551,13 +587,6 @@ export class MuseumScene {
     }
 
     this.env.floorMat.color.lerp(l.floorColor, t);
-    if (this.env.reflector) {
-      this.env.floorMat.opacity += (l.floorOpacity - this.env.floorMat.opacity) * t;
-      const reflectorMat = this.env.reflector.material as THREE.ShaderMaterial | undefined;
-      const reflectorColorUniform = reflectorMat?.uniforms?.color?.value as THREE.Color | undefined;
-      reflectorColorUniform?.lerp(l.reflectorColor, t);
-    }
-
     this.env.wallMat.color.lerp(l.wallColor, t);
     this.env.columnMat.color.lerp(l.columnColor, t);
     this.env.pedestalMat.color.lerp(l.pedestalColor, t);
@@ -573,8 +602,18 @@ export class MuseumScene {
     this.env.shaftMat.uniforms.uOpacity.value +=
       (l.shaftOpacity - this.env.shaftMat.uniforms.uOpacity.value) * t;
 
-    this.env.dustMat.color.lerp(l.dustColor, t);
-    this.env.dustMat.opacity += (l.dustOpacity - this.env.dustMat.opacity) * t;
+    (this.env.dustMat.uniforms.uColorHalo.value as THREE.Color).lerp(l.dustColor, t);
+    (this.env.dustMat.uniforms.uColorCore.value as THREE.Color).lerpColors(
+      DUST_CORE_DAY,
+      DUST_CORE_NIGHT,
+      l.nightBlend
+    );
+    this.env.dustMat.uniforms.uOpacity.value +=
+      (l.dustOpacity - this.env.dustMat.uniforms.uOpacity.value) * t;
+    this.env.dustMat.uniforms.uFogDensity.value = this.fog.density;
+    (this.env.dustMat.uniforms.uFogColor.value as THREE.Color).copy(this.fog.color);
+    this.env.dustMat.uniforms.uNightBlend.value +=
+      (l.nightBlend - this.env.dustMat.uniforms.uNightBlend.value) * t;
 
     this.hemiLight.color.lerp(l.hemiSkyColor, t);
     this.hemiLight.groundColor.lerp(l.hemiGroundColor, t);
@@ -585,6 +624,12 @@ export class MuseumScene {
 
     this.rimLight.color.lerp(l.rimColor, t);
     this.rimLight.intensity += (l.rimIntensity - this.rimLight.intensity) * t;
+
+    this.env.corridorDepthLights.forEach((light, idx) => {
+      const scale = idx === 0 ? 1.0 : 0.85;
+      light.color.lerp(l.pictureLampColor, t);
+      light.intensity += (l.corridorBounceIntensity * scale - light.intensity) * t;
+    });
 
     this.env.bays.forEach((bay, idx) => {
       const boost = idx === this.activeIndex || idx === this.hoveredIndex ? 1.25 : 0.85;
@@ -609,58 +654,109 @@ export class MuseumScene {
 
   private updateAnchorProjection(delta: number): void {
     if (!this.options.onAnchorFrame) return;
-    const bay = this.env.bays[this.activeIndex];
-    if (!bay) return;
+
+    this.camera.updateMatrixWorld();
 
     const width = window.innerWidth || 1280;
     const height = window.innerHeight || 800;
+    const hudVisible =
+      !this.isCompactViewport() &&
+      this.mode === 'walk' &&
+      !this.diveMode &&
+      !this.overlaysBlocked;
 
-    // Right edge of the 3D sculpture on open plinth
-    this.targetWorld.set(bay.x + 0.72, 2.02, bay.z + 0.25);
-    this.targetProjected.copy(this.targetWorld).project(this.camera);
+    const farStart = this.autoTourEnabled ? 20.4 : 17.3;
+    const farFull = this.autoTourEnabled ? 10.6 : 9.6;
+    const nearStart = 4.9;
+    const nearEnd = 2.05;
+    const k = 1 - Math.exp(-14 * delta);
 
-    // Anchor where the frosted glass plaque sits snugly next to the model
-    this.anchorWorld.set(bay.x + 1.15, 2.22, bay.z + 0.25);
-    this.anchorProjected.copy(this.anchorWorld).project(this.camera);
+    const frames: AnchorFrameData[] = [];
 
-    const rawTargetX = (this.targetProjected.x * 0.5 + 0.5) * width;
-    const rawTargetY = (-this.targetProjected.y * 0.5 + 0.5) * height;
+    for (let i = 0; i < this.env.bays.length; i++) {
+      const bay = this.env.bays[i];
+      const st = this.bayAnchorStates[i];
+      if (!bay || !st) continue;
 
-    const cardWidth = 360;
-    const rawAnchorX = Math.max(
-      rawTargetX + 42,
-      Math.min(width - cardWidth - 28, rawTargetX + 54)
-    );
-    const rawAnchorY = Math.max(
-      84,
-      Math.min(height - 420, rawTargetY - 114)
-    );
+      bay.bayGroup.updateMatrixWorld(true);
+      bay.exhibitMount.getWorldPosition(this.targetWorld);
+      this.targetWorld.x += bay.side < 0 ? 0.34 : -0.34;
+      this.targetWorld.y += 0.12;
+      this.targetProjected.copy(this.targetWorld).project(this.camera);
 
-    if (!this.hasInitialAnchor) {
-      this.smoothAnchorX = rawAnchorX;
-      this.smoothAnchorY = rawAnchorY;
-      this.smoothTargetX = rawTargetX;
-      this.smoothTargetY = rawTargetY;
-      this.hasInitialAnchor = true;
-    } else {
-      const k = 1 - Math.exp(-12 * delta);
-      this.smoothAnchorX += (rawAnchorX - this.smoothAnchorX) * k;
-      this.smoothAnchorY += (rawAnchorY - this.smoothAnchorY) * k;
-      this.smoothTargetX += (rawTargetX - this.smoothTargetX) * k;
-      this.smoothTargetY += (rawTargetY - this.smoothTargetY) * k;
+      const depth = -this.tempViewPos
+        .copy(this.targetWorld)
+        .applyMatrix4(this.camera.matrixWorldInverse).z;
+
+      const rawScale = THREE.MathUtils.clamp(
+        Math.pow(5.6 / Math.max(2.0, depth), 0.62),
+        0.42,
+        1.25
+      );
+      const farFade = 1 - THREE.MathUtils.smoothstep(depth, farFull, farStart);
+      const nearFade = THREE.MathUtils.smoothstep(depth, nearEnd, nearStart);
+      const rawOpacity = depth <= 1.7 ? 0 : farFade * nearFade;
+
+      const isLeftExhibit = bay.side < 0;
+      this.tempAnchorWorld.set(
+        THREE.MathUtils.clamp(this.targetWorld.x - bay.side * 3.35, -2.35, 2.35),
+        this.targetWorld.y + 0.12,
+        this.targetWorld.z
+      );
+      this.tempAnchorProjected.copy(this.tempAnchorWorld).project(this.camera);
+
+      const rawTargetX = (this.targetProjected.x * 0.5 + 0.5) * width;
+      const rawTargetY = (-this.targetProjected.y * 0.5 + 0.5) * height;
+      const projAnchorX = (this.tempAnchorProjected.x * 0.5 + 0.5) * width;
+      const projAnchorY = (-this.tempAnchorProjected.y * 0.5 + 0.5) * height;
+
+      const cardBaseW = 360;
+      const cardBaseH = 340;
+      const scaledW = cardBaseW * rawScale;
+      const scaledH = cardBaseH * rawScale;
+
+      const minX = isLeftExhibit ? Math.max(width * 0.44, rawTargetX + 96) : 20;
+      const maxX = isLeftExhibit
+        ? Math.max(minX, width - scaledW - 84)
+        : Math.max(20, Math.min(width * 0.52 - scaledW, rawTargetX - scaledW - 96));
+      const rawAnchorX = THREE.MathUtils.clamp(projAnchorX - scaledW * 0.5, minX, maxX);
+
+      const minY = isLeftExhibit ? 88 : 168;
+      const maxY = Math.max(minY, height - scaledH - 86);
+      const rawAnchorY = THREE.MathUtils.clamp(projAnchorY - scaledH * 0.42, minY, maxY);
+
+      if (!st.initialized || Math.abs(depth - st.prevDepth) > 8.0) {
+        st.anchorX = rawAnchorX;
+        st.anchorY = rawAnchorY;
+        st.targetX = rawTargetX;
+        st.targetY = rawTargetY;
+        st.scale = rawScale;
+        st.opacity = rawOpacity;
+        st.initialized = true;
+      } else {
+        st.anchorX += (rawAnchorX - st.anchorX) * k;
+        st.anchorY += (rawAnchorY - st.anchorY) * k;
+        st.targetX += (rawTargetX - st.targetX) * k;
+        st.targetY += (rawTargetY - st.targetY) * k;
+        st.scale += (rawScale - st.scale) * k;
+        st.opacity += (rawOpacity - st.opacity) * k;
+      }
+      st.prevDepth = depth;
+
+      frames.push({
+        index: i,
+        anchorX: st.anchorX,
+        anchorY: st.anchorY,
+        targetX: st.targetX,
+        targetY: st.targetY,
+        scale: st.scale,
+        opacity: st.opacity,
+        attachSide: isLeftExhibit ? 'left' : 'right',
+        visible: hudVisible && st.opacity > 0.008,
+      });
     }
 
-    this.options.onAnchorFrame({
-      anchorX: this.smoothAnchorX,
-      anchorY: this.smoothAnchorY,
-      targetX: this.smoothTargetX,
-      targetY: this.smoothTargetY,
-      visible:
-        !this.isCompactViewport() &&
-        this.mode === 'walk' &&
-        !this.diveMode &&
-        !this.overlaysBlocked,
-    });
+    this.options.onAnchorFrame(frames);
   }
 
   private animate = (): void => {
@@ -674,22 +770,26 @@ export class MuseumScene {
 
     this.fpsGuard.tick(delta);
     this.lerpLighting(delta);
-    this.env.update(this.elapsed);
 
-    if (
+    const isAutoCruising =
       this.autoTourEnabled &&
       this.mode === 'walk' &&
       !this.diveMode &&
       !this.overlaysBlocked &&
       !this.isDragging &&
-      this.env.bays.length > 0
-    ) {
-      this.autoTourTimer += delta;
-      if (this.autoTourTimer >= 7.5) {
-        this.autoTourTimer = 0;
-        this.moveToExhibit((this.activeIndex + 1) % this.env.bays.length);
-      }
+      this.env.bays.length > 0;
+
+    if (isAutoCruising) {
+      this.targetPhase += delta * 0.16;
     }
+
+    // Glide seamlessly along infinite twisted corridor phase
+    const phaseDamp = 1 - Math.exp(-(this.diveMode ? 8.5 : 5.2) * delta);
+    this.smoothPhase += (this.targetPhase - this.smoothPhase) * phaseDamp;
+    if (this.autoTourEnabled) {
+      this.syncActiveIndex();
+    }
+    this.env.updateCorridor(this.smoothPhase, this.elapsed);
 
     if (this.options.onTelemetryFrame) {
       this.telemetryTimer += delta;
@@ -697,7 +797,7 @@ export class MuseumScene {
         this.telemetryTimer = 0;
         this.options.onTelemetryFrame({
           activeIndex: this.activeIndex,
-          cameraX: this.camPos.x,
+          cameraX: this.smoothPhase * CORRIDOR_BAY_SPAN_Z,
           sunHour: this.sunHour,
         });
       }
@@ -719,46 +819,64 @@ export class MuseumScene {
     const targetFocus = this.mode === 'focus' ? 1 : 0;
     this.focusFactor += (targetFocus - this.focusFactor) * (1 - Math.exp(-5.5 * delta));
 
+    const targetBiasFactor = this.autoTourEnabled ? 0 : 1;
+    this.manualBiasFactor += (targetBiasFactor - this.manualBiasFactor) * (1 - Math.exp(-4.5 * delta));
+
     const bay = this.env.bays[this.activeIndex];
-    if (bay) {
-      const compact = this.isCompactViewport();
-      const camDamp = 1 - Math.exp(-(this.diveMode ? 10 : 5.5) * delta);
+    const side = bay ? bay.side : -1;
+    const compact = this.isCompactViewport();
+    const aspect = this.camera.aspect || 1.6;
+    const narrowFactor = THREE.MathUtils.clamp((1.6 - aspect) / 1.0, 0, 1);
+    const camDamp = 1 - Math.exp(-(this.diveMode ? 10 : 5.5) * delta);
 
-      // Frame sculpture left-of-center on desktop, centered in upper half on compact/mobile viewports
-      const walkX = compact ? bay.x + this.pointerX * 0.14 : bay.x + 1.05 + this.pointerX * 0.22;
-      const walkY = compact ? 2.2 - this.pointerY * 0.06 : 2.42 - this.pointerY * 0.1;
-      const walkZ = compact ? bay.z + 7.25 : bay.z + 6.45;
+    const manualCamBiasX = side * THREE.MathUtils.lerp(0.28, 1.08, narrowFactor) * this.manualBiasFactor;
+    const manualLookBiasX = side * THREE.MathUtils.lerp(0.95, 3.45, narrowFactor) * this.manualBiasFactor;
 
-      const focusX = compact ? bay.x : bay.x - 1.35;
-      const focusY = 2.08;
-      const focusZ = compact ? bay.z + 4.4 : bay.z + 3.85;
+    const walkX = (compact ? this.pointerX * 0.12 : this.pointerX * 0.26) + manualCamBiasX;
+    const walkY = compact ? -0.32 - this.pointerY * 0.06 : -0.22 - this.pointerY * 0.14;
+    const walkZ = compact ? THREE.MathUtils.lerp(6.4, 7.15, narrowFactor) : 5.55;
 
-      let goalX = THREE.MathUtils.lerp(walkX, focusX, this.focusFactor);
-      let goalY = THREE.MathUtils.lerp(walkY, focusY, this.focusFactor);
-      let goalZ = THREE.MathUtils.lerp(walkZ, focusZ, this.focusFactor);
+    const focusX = compact ? side * 1.15 : side * 0.55;
+    const focusY = -0.18;
+    const focusZ = compact ? 3.55 : 3.25;
 
-      let goalLookX = compact ? bay.x : THREE.MathUtils.lerp(bay.x + 0.92, bay.x + 0.72, this.focusFactor);
-      let goalLookY = compact
-        ? THREE.MathUtils.lerp(1.22, 1.58, this.focusFactor)
-        : THREE.MathUtils.lerp(1.66, 1.82, this.focusFactor);
+    let goalX = THREE.MathUtils.lerp(walkX, focusX, this.focusFactor);
+    let goalY = THREE.MathUtils.lerp(walkY, focusY, this.focusFactor);
+    let goalZ = THREE.MathUtils.lerp(walkZ, focusZ, this.focusFactor);
 
-      if (this.diveMode) {
-        goalX = bay.x;
-        goalY = 2.02;
-        goalZ = bay.z + 1.35;
-        goalLookX = bay.x;
-        goalLookY = 2.02;
-      }
+    const walkLookX = (compact ? 0 : this.pointerX * 0.14) + manualLookBiasX;
+    let goalLookX = THREE.MathUtils.lerp(
+      walkLookX,
+      compact ? side * 1.9 : side * 1.25,
+      this.focusFactor
+    );
+    let goalLookY = THREE.MathUtils.lerp(compact ? -0.52 : -0.24, -0.28, this.focusFactor);
+    let goalLookZ = THREE.MathUtils.lerp(-22, 0.05, this.focusFactor);
 
-      this.camPos.x += (goalX - this.camPos.x) * camDamp;
-      this.camPos.y += (goalY - this.camPos.y) * camDamp;
-      this.camPos.z += (goalZ - this.camPos.z) * camDamp;
-      this.camera.position.copy(this.camPos);
+    if (this.diveMode) {
+      goalX = 0;
+      goalY = -0.22;
+      goalZ = -3.6;
+      goalLookX = 0;
+      goalLookY = -0.24;
+      goalLookZ = -28;
+    }
 
-      this.lookAtPos.x += (goalLookX - this.lookAtPos.x) * camDamp;
-      this.lookAtPos.y += (goalLookY - this.lookAtPos.y) * camDamp;
-      this.lookAtPos.z += (bay.z - this.lookAtPos.z) * camDamp;
-      this.camera.lookAt(this.lookAtPos);
+    this.camPos.x += (goalX - this.camPos.x) * camDamp;
+    this.camPos.y += (goalY - this.camPos.y) * camDamp;
+    this.camPos.z += (goalZ - this.camPos.z) * camDamp;
+    this.camera.position.copy(this.camPos);
+
+    this.lookAtPos.x += (goalLookX - this.lookAtPos.x) * camDamp;
+    this.lookAtPos.y += (goalLookY - this.lookAtPos.y) * camDamp;
+    this.lookAtPos.z += (goalLookZ - this.lookAtPos.z) * camDamp;
+    this.camera.lookAt(this.lookAtPos);
+
+    // Subtle transit lean while corridor twists past, returning cleanly to level
+    const transitDelta = this.targetPhase - this.smoothPhase;
+    const subtleRoll = THREE.MathUtils.clamp(transitDelta * 0.032, -0.038, 0.038);
+    if (Math.abs(subtleRoll) > 0.0002) {
+      this.camera.rotateZ(subtleRoll);
     }
 
     this.pavilionRuntimes.forEach((runtime, idx) => {

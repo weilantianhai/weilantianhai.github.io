@@ -99,6 +99,28 @@
   background-size: 64px 64px;
 }
 
+/* Pinned architectural drafting grid & ambient Morandi wash for content subpages (only text/content scrolls) */
+body.swiss-page-fixed-bg {
+  position: relative;
+  background-color: transparent;
+}
+
+body.swiss-page-fixed-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg-primary);
+  background-image:
+    radial-gradient(960px 620px at 8% -4%, var(--accent-soft), transparent 62%),
+    radial-gradient(840px 580px at 94% 104%, var(--accent-soft), transparent 62%),
+    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .glass-panel {
   background: var(--bg-panel);
   backdrop-filter: blur(20px) saturate(155%);
@@ -113,8 +135,31 @@
   border: 1px solid var(--border-hairline);
 }
 
-/* True translucent studio frosted glass exhibit plaque (in components layer so utilities like fixed always win) */
+/* True translucent studio frosted glass exhibit plaque (in components layer so utilities like fixed/opacity-0 always win) */
 @layer components {
+  .plaque-spatial {
+    opacity: var(--plaque-depth-opacity, 1);
+  }
+
+  .plaque-spatial.is-far-faded {
+    pointer-events: none;
+  }
+
+  @media (max-width: 899px) {
+    .plaque-spatial[data-plaque-active="false"] {
+      display: none;
+    }
+
+    .plaque-spatial[data-plaque-active="true"] {
+      opacity: 1;
+      visibility: visible !important;
+    }
+  }
+
+  .leader-spatial {
+    opacity: var(--leader-depth-opacity, 1);
+  }
+
   .frosted-plaque {
     background: linear-gradient(
       145deg,
@@ -671,12 +716,155 @@
     opacity 0.22s ease;
 }
 
+/* Smooth Focus Preview Scrim & Choreographed Drawer Transition */
+.focus-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: linear-gradient(
+    to left,
+    rgba(24, 28, 34, 0.22) 0%,
+    rgba(24, 28, 34, 0.08) 46%,
+    transparent 76%
+  );
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 420ms;
+}
+
+.focus-scrim[data-side="left"] {
+  background: linear-gradient(
+    to right,
+    rgba(24, 28, 34, 0.22) 0%,
+    rgba(24, 28, 34, 0.08) 46%,
+    transparent 76%
+  );
+}
+
+:root[data-theme="blueprint-dark"] .focus-scrim {
+  background: linear-gradient(
+    to left,
+    rgba(8, 12, 18, 0.44) 0%,
+    rgba(8, 12, 18, 0.16) 46%,
+    transparent 76%
+  );
+}
+
+:root[data-theme="blueprint-dark"] .focus-scrim[data-side="left"] {
+  background: linear-gradient(
+    to right,
+    rgba(8, 12, 18, 0.44) 0%,
+    rgba(8, 12, 18, 0.16) 46%,
+    transparent 76%
+  );
+}
+
+.focus-scrim.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+    visibility 0s linear 0s;
+}
+
+.focus-drawer {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: auto;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translate3d(44px, 0, 0) scale(0.984);
+  transition:
+    transform 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 280ms ease-in,
+    visibility 0s linear 360ms;
+}
+
+.focus-drawer[data-side="right"] {
+  right: 0;
+  left: auto;
+  border-right-width: 0;
+  border-left-width: 1px;
+  transform: translate3d(44px, 0, 0) scale(0.984);
+}
+
+.focus-drawer[data-side="left"] {
+  left: 0;
+  right: auto;
+  border-left-width: 0;
+  border-right-width: 1px;
+  transform: translate3d(-44px, 0, 0) scale(0.984);
+}
+
+@media (max-width: 899px) {
+  .focus-drawer,
+  .focus-drawer[data-side="right"],
+  .focus-drawer[data-side="left"] {
+    inset: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    transform: translate3d(0, 32px, 0) scale(0.985);
+  }
+}
+
+.focus-drawer.is-positioning,
+.focus-drawer.is-positioning .focus-stagger {
+  transition: none !important;
+}
+
+.focus-drawer.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
+    visibility 0s linear 0s;
+}
+
+.focus-drawer .focus-stagger {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  filter: blur(3px);
+  transition:
+    opacity 220ms ease,
+    transform 240ms ease,
+    filter 220ms ease;
+}
+
+.focus-drawer.is-open .focus-stagger {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(120ms + var(--stagger-i, 0) * 42ms),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(120ms + var(--stagger-i, 0) * 42ms),
+    filter 420ms ease-out calc(120ms + var(--stagger-i, 0) * 42ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer {
     animation: none;
   }
   .spa-progress-bar {
     transition: none;
+  }
+  .focus-scrim,
+  .focus-scrim.is-open,
+  .focus-drawer,
+  .focus-drawer.is-open,
+  .focus-drawer .focus-stagger,
+  .focus-drawer.is-open .focus-stagger {
+    transition: none;
+    transform: none;
+    filter: none;
   }
 }
 

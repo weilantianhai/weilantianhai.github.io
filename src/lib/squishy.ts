@@ -1,4 +1,4 @@
-import { ensureIosPlaybackSession } from '@/lib/ambient-audio';
+import { ensureIosPlaybackSession, unlockIosSilentModePlayback } from '@/lib/ambient-audio';
 import { getTheme, onThemeChange } from '@/lib/theme';
 import type { ThemeMode } from '@/types/index';
 import { getBeijingDateKey } from '@/utils/date';
@@ -123,12 +123,13 @@ export function mountSquishyPet({
     if (!soundEnabled) return;
     try {
       ensureIosPlaybackSession();
+      void unlockIosSilentModePlayback();
       const AudioCtor =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtor) return;
       if (!audioCtx) audioCtx = new AudioCtor();
-      if (audioCtx.state === 'suspended') {
+      if (audioCtx.state !== 'running') {
         void audioCtx.resume();
       }
       const now = audioCtx.currentTime;
