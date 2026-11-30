@@ -86,6 +86,12 @@ export class MuseumScene {
     initialized: boolean;
   }> = [];
   private manualBiasFactor = 1;
+  private maxMobileDpr = 2.0;
+  private adaptiveDprElapsed = 0;
+  private adaptiveDprFrames = 0;
+  private shadowThrottleTick = 0;
+  private lastShadowSunHour = -1;
+  private lastShadowTheme: ThemeMode | null = null;
 
   private wheelAccumulator = 0;
   private lastWheelSwitch = 0;
@@ -103,6 +109,24 @@ export class MuseumScene {
     return typeof window !== 'undefined' && window.innerWidth < 900;
   }
 
+  private applyPixelRatio(width: number, height: number): number {
+    const compact = this.isCompactViewport();
+    const dprCap = compact ? this.maxMobileDpr : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(width, height, false);
+    if (this.composer) {
+      this.composer.setSize(width, height);
+    }
+    if (this.bloomPass) {
+      this.bloomPass.resolution.set(width, height);
+    }
+    if (this.env) {
+      this.env.dustMat.uniforms.uPixelRatio.value = dpr;
+    }
+    return dpr;
+  }
+
   constructor(private readonly options: MuseumOptions) {
     const { canvas, pavilions, initialTheme, initialSunHour } = options;
     this.currentTheme = initialTheme;
@@ -114,18 +138,20 @@ export class MuseumScene {
     this.isDarkPlaque = initialTheme === 'blueprint-dark';
 
     const compact = this.isCompactViewport();
-    const dprCap = compact ? 1.5 : 2;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
-    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    const dpr = this.applyPixelRatio(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = initialLighting.exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = !compact;
+    if (compact) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
 
     this.scene = new THREE.Scene();
     this.scene.background = initialLighting.backgroundColor.clone();
@@ -142,14 +168,14 @@ export class MuseumScene {
     this.scene.environmentIntensity = initialLighting.envIntensity;
 
     this.camera = new THREE.PerspectiveCamera(
-      compact ? 56 : 46,
+      compact ? 50 : 46,
       window.innerWidth / Math.max(1, window.innerHeight),
       0.1,
       180
     );
     if (compact) {
-      this.camPos.set(0, -0.32, 6.75);
-      this.lookAtPos.set(0, -0.52, -22);
+      this.camPos.set(0, -0.32, 6.55);
+      this.lookAtPos.set(0, -0.46, -22);
     }
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.lookAtPos);
@@ -167,16 +193,17 @@ export class MuseumScene {
     );
     this.skylight.castShadow = true;
     const shadowSize = compact ? 1024 : 2048;
+    const shadowFrustum = compact ? 8.5 : 11;
     this.skylight.shadow.mapSize.set(shadowSize, shadowSize);
     this.skylight.shadow.camera.near = 1;
     this.skylight.shadow.camera.far = 48;
-    this.skylight.shadow.camera.left = -11;
-    this.skylight.shadow.camera.right = 11;
-    this.skylight.shadow.camera.top = 11;
-    this.skylight.shadow.camera.bottom = -11;
+    this.skylight.shadow.camera.left = -shadowFrustum;
+    this.skylight.shadow.camera.right = shadowFrustum;
+    this.skylight.shadow.camera.top = shadowFrustum;
+    this.skylight.shadow.camera.bottom = -shadowFrustum;
     this.skylight.shadow.bias = -0.0003;
     this.skylight.shadow.normalBias = 0.018;
-    this.skylight.shadow.radius = 1.8;
+    this.skylight.shadow.radius = compact ? 1.6 : 1.8;
     this.skylight.target.position.set(0, -0.35, -6.0);
     this.scene.add(this.skylight);
     this.scene.add(this.skylight.target);
@@ -189,7 +216,7 @@ export class MuseumScene {
     this.scene.add(this.rimLight);
 
     this.textures = createArchitecturalTextures();
-    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, initialPalette, false);
+    this.env = buildMuseumEnvironment(this.scene, pavilions, this.textures, initialPalette, compact);
     const initialAccentHex = getAccentHex(undefined, initialTheme);
     this.env.cobaltMat.color.set(initialAccentHex);
 
@@ -220,10 +247,33 @@ export class MuseumScene {
       });
     });
 
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    if (maxAniso > 1) {
+      const applyAniso = (tex: THREE.Texture | null | undefined) => {
+        if (!tex || tex.anisotropy >= maxAniso) return;
+        tex.anisotropy = maxAniso;
+        tex.needsUpdate = true;
+      };
+      this.scene.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((mat) => {
+          if (!mat) return;
+          if ('map' in mat) applyAniso(mat.map);
+          if ('normalMap' in mat) applyAniso(mat.normalMap);
+          if ('bumpMap' in mat) applyAniso(mat.bumpMap);
+          if ('roughnessMap' in mat) applyAniso(mat.roughnessMap);
+        });
+      });
+      this.env.bays.forEach((bay) => {
+        applyAniso(bay.lightTex);
+        applyAniso(bay.darkTex);
+      });
+    }
+
     // Selective post-processing bloom with MSAA render target (desktop only for mobile smoothness)
     if (!compact) {
       try {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const rt = new THREE.WebGLRenderTarget(
           Math.max(1, Math.floor(window.innerWidth * dpr)),
           Math.max(1, Math.floor(window.innerHeight * dpr)),
@@ -371,8 +421,8 @@ export class MuseumScene {
     this.syncActiveIndex();
     const compact = this.isCompactViewport();
     if (compact) {
-      this.camPos.set(0, -0.32, 6.75);
-      this.lookAtPos.set(0, -0.52, -22);
+      this.camPos.set(0, -0.32, 6.55);
+      this.lookAtPos.set(0, -0.46, -22);
     } else {
       this.camPos.set(0, -0.22, 5.55);
       this.lookAtPos.set(0, -0.24, -22);
@@ -414,14 +464,10 @@ export class MuseumScene {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const compact = this.isCompactViewport();
-    this.camera.fov = compact ? 56 : 46;
+    this.camera.fov = compact ? 50 : 46;
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
-    this.env.dustMat.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
-    this.renderer.setSize(width, height, false);
-    this.composer?.setSize(width, height);
-    this.bloomPass?.resolution.set(width, height);
+    this.applyPixelRatio(width, height);
   };
 
   private onPointerDown = (e: PointerEvent): void => {
@@ -633,15 +679,44 @@ export class MuseumScene {
 
     this.env.bays.forEach((bay, idx) => {
       const boost = idx === this.activeIndex || idx === this.hoveredIndex ? 1.25 : 0.85;
-      const targetSpot = l.spotIntensity * boost;
-      bay.spotLight.color.lerp(l.spotColor, t);
-      bay.spotLight.intensity += (targetSpot - bay.spotLight.intensity) * t;
+      if (bay.spotLight) {
+        const targetSpot = l.spotIntensity * boost;
+        bay.spotLight.color.lerp(l.spotColor, t);
+        bay.spotLight.intensity += (targetSpot - bay.spotLight.intensity) * t;
+      }
 
-      const lampBoost = idx === this.activeIndex || idx === this.hoveredIndex ? 1.15 : 0.9;
-      bay.pictureLight.color.lerp(l.pictureLampColor, t);
-      bay.pictureLight.intensity +=
-        (l.pictureLampIntensity * lampBoost - bay.pictureLight.intensity) * t;
+      if (bay.pictureLight) {
+        const lampBoost = idx === this.activeIndex || idx === this.hoveredIndex ? 1.15 : 0.9;
+        bay.pictureLight.color.lerp(l.pictureLampColor, t);
+        bay.pictureLight.intensity +=
+          (l.pictureLampIntensity * lampBoost - bay.pictureLight.intensity) * t;
+      }
     });
+
+    if (this.env.sharedSpotLight || this.env.sharedPictureLight) {
+      const activeBay = this.env.bays[this.activeIndex];
+      if (activeBay) {
+        activeBay.bayGroup.updateMatrixWorld(true);
+        const s = activeBay.side;
+        if (this.env.sharedSpotLight) {
+          this.env.sharedSpotLight.color.lerp(l.spotColor, t);
+          this.env.sharedSpotLight.intensity +=
+            (l.spotIntensity * 1.2 - this.env.sharedSpotLight.intensity) * t;
+          this.tempViewPos.set(-s * 1.6, 2.55, 1.85).applyMatrix4(activeBay.bayGroup.matrixWorld);
+          this.env.sharedSpotLight.position.copy(this.tempViewPos);
+          this.tempViewPos.set(s * 2.15, -0.35, 0.08).applyMatrix4(activeBay.bayGroup.matrixWorld);
+          this.env.sharedSpotLight.target.position.copy(this.tempViewPos);
+          this.env.sharedSpotLight.target.updateMatrixWorld();
+        }
+        if (this.env.sharedPictureLight) {
+          this.env.sharedPictureLight.color.lerp(l.pictureLampColor, t);
+          this.env.sharedPictureLight.intensity +=
+            (l.pictureLampIntensity * 1.15 - this.env.sharedPictureLight.intensity) * t;
+          this.tempViewPos.set(s * 2.55, 1.28, 0.05).applyMatrix4(activeBay.bayGroup.matrixWorld);
+          this.env.sharedPictureLight.position.copy(this.tempViewPos);
+        }
+      }
+    }
   }
 
   private emitState(): void {
@@ -771,6 +846,21 @@ export class MuseumScene {
     this.fpsGuard.tick(delta);
     this.lerpLighting(delta);
 
+    const compact = this.isCompactViewport();
+    if (compact && this.elapsed > 3.0 && this.maxMobileDpr > 1.65 && delta < 0.25) {
+      this.adaptiveDprElapsed += delta;
+      this.adaptiveDprFrames += 1;
+      if (this.adaptiveDprElapsed >= 2.4) {
+        const fps = this.adaptiveDprFrames / this.adaptiveDprElapsed;
+        this.adaptiveDprElapsed = 0;
+        this.adaptiveDprFrames = 0;
+        if (fps < 28) {
+          this.maxMobileDpr = this.maxMobileDpr > 2.05 ? 2.0 : 1.65;
+          this.applyPixelRatio(window.innerWidth, window.innerHeight);
+        }
+      }
+    }
+
     const isAutoCruising =
       this.autoTourEnabled &&
       this.mode === 'walk' &&
@@ -824,17 +914,16 @@ export class MuseumScene {
 
     const bay = this.env.bays[this.activeIndex];
     const side = bay ? bay.side : -1;
-    const compact = this.isCompactViewport();
     const aspect = this.camera.aspect || 1.6;
     const narrowFactor = THREE.MathUtils.clamp((1.6 - aspect) / 1.0, 0, 1);
     const camDamp = 1 - Math.exp(-(this.diveMode ? 10 : 5.5) * delta);
 
-    const manualCamBiasX = side * THREE.MathUtils.lerp(0.28, 1.08, narrowFactor) * this.manualBiasFactor;
-    const manualLookBiasX = side * THREE.MathUtils.lerp(0.95, 3.45, narrowFactor) * this.manualBiasFactor;
+    const manualCamBiasX = side * THREE.MathUtils.lerp(0.28, 1.18, narrowFactor) * this.manualBiasFactor;
+    const manualLookBiasX = side * THREE.MathUtils.lerp(0.95, 3.55, narrowFactor) * this.manualBiasFactor;
 
     const walkX = (compact ? this.pointerX * 0.12 : this.pointerX * 0.26) + manualCamBiasX;
     const walkY = compact ? -0.32 - this.pointerY * 0.06 : -0.22 - this.pointerY * 0.14;
-    const walkZ = compact ? THREE.MathUtils.lerp(6.4, 7.15, narrowFactor) : 5.55;
+    const walkZ = compact ? THREE.MathUtils.lerp(5.95, 6.55, narrowFactor) : 5.55;
 
     const focusX = compact ? side * 1.15 : side * 0.55;
     const focusY = -0.18;
@@ -850,7 +939,7 @@ export class MuseumScene {
       compact ? side * 1.9 : side * 1.25,
       this.focusFactor
     );
-    let goalLookY = THREE.MathUtils.lerp(compact ? -0.52 : -0.24, -0.28, this.focusFactor);
+    let goalLookY = THREE.MathUtils.lerp(compact ? -0.46 : -0.24, -0.28, this.focusFactor);
     let goalLookZ = THREE.MathUtils.lerp(-22, 0.05, this.focusFactor);
 
     if (this.diveMode) {
@@ -893,6 +982,27 @@ export class MuseumScene {
     });
 
     this.updateAnchorProjection(delta);
+
+    if (compact) {
+      this.shadowThrottleTick = (this.shadowThrottleTick + 1) % 4;
+      const lightingDirty =
+        this.sunHour !== this.lastShadowSunHour || this.currentTheme !== this.lastShadowTheme;
+      if (
+        !this.hasRenderedFirstFrame ||
+        lightingDirty ||
+        this.autoTourEnabled ||
+        Math.abs(transitDelta) > 0.002 ||
+        this.isDragging ||
+        Math.abs(this.spinVelY) > 0.0005 ||
+        Math.abs(this.spinVelX) > 0.0005 ||
+        Math.abs(targetFocus - this.focusFactor) > 0.002 ||
+        this.shadowThrottleTick === 0
+      ) {
+        this.renderer.shadowMap.needsUpdate = true;
+        this.lastShadowSunHour = this.sunHour;
+        this.lastShadowTheme = this.currentTheme;
+      }
+    }
 
     if (this.composer) {
       this.composer.render();

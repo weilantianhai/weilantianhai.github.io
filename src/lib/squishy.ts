@@ -19,7 +19,7 @@ export interface SquishyPetMountOptions {
   summonBtn: HTMLButtonElement;
 }
 
-type PetState = 'idle' | 'hop' | 'drag' | 'fall' | 'sleep';
+type PetState = 'idle' | 'roam' | 'drag' | 'glide' | 'sleep';
 
 interface Particle {
   x: number;
@@ -179,24 +179,86 @@ export function mountSquishyPet({
     }, duration);
   };
 
-  // Screen-space physics & behavior state
-  const getFloorY = () => Math.max(40, window.innerHeight - 108);
-  const getBoundsX = () => {
-    const min = window.innerWidth >= 768 ? 240 : 12;
-    const max = Math.max(min + 20, window.innerWidth - 114);
-    return { min, max };
+  // Screen-space 2D free-roam bounds & physics state (never sits glued to bottom controls)
+  const getBounds2D = () => {
+    const minX = 14;
+    const maxX = Math.max(minX + 16, window.innerWidth - size - 14);
+    const minY = 62;
+    const maxY = Math.max(minY + 24, window.innerHeight - size - 64);
+    return { minX, maxX, minY, maxY };
   };
 
-  let posX = Math.max(12, window.innerWidth - 116);
-  let posY = getFloorY();
+  const clampPosToViewport = (x: number, y: number) => {
+    const minX = 4;
+    const maxX = Math.max(4, window.innerWidth - size - 4);
+    const minY = 4;
+    const maxY = Math.max(4, window.innerHeight - size - 4);
+    return {
+      x: Math.max(minX, Math.min(maxX, x)),
+      y: Math.max(minY, Math.min(maxY, y)),
+      minX,
+      maxX,
+      minY,
+      maxY,
+    };
+  };
+
+  const initBounds = getBounds2D();
+  let posX = Math.max(initBounds.minX, initBounds.maxX - 18);
+  let posY = Math.max(
+    initBounds.minY + 12,
+    Math.min(initBounds.maxY - 36, Math.round(window.innerHeight * 0.28))
+  );
   let vx = 0;
   let vy = 0;
 
   let petState: PetState = 'idle';
   let idleElapsed = 0;
-  let nextHopIn = 4.5 + Math.random() * 5;
-  let hopTargetX = posX;
+  let nextRoamIn = 2.6 + Math.random() * 2.4;
+  let roamTargetX = posX;
+  let roamTargetY = posY;
+  let roamSpeed = 104;
+  let roamPhase = 0;
+  let bounceOffset = 0;
+  let flipPop = 0;
+  let flipPopVel = 0;
   let zzzTimer = 0;
+
+  const pickRoamTarget = () => {
+    const { minX, maxX, minY, maxY } = getBounds2D();
+    const spanX = Math.max(1, maxX - minX);
+    const spanY = Math.max(1, maxY - minY);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      let tx: number;
+      let ty: number;
+      if (Math.random() < 0.6) {
+        const edge = Math.floor(Math.random() * 4);
+        if (edge === 0) {
+          tx = minX + Math.random() * spanX;
+          ty = minY + Math.random() * Math.min(90, spanY * 0.35);
+        } else if (edge === 1) {
+          tx = maxX - Math.random() * Math.min(84, spanX * 0.3);
+          ty = minY + Math.random() * spanY;
+        } else if (edge === 2) {
+          tx = minX + Math.random() * spanX;
+          ty = maxY - Math.random() * Math.min(80, spanY * 0.3);
+        } else {
+          tx = minX + Math.random() * Math.min(84, spanX * 0.3);
+          ty = minY + Math.random() * spanY;
+        }
+      } else {
+        tx = minX + Math.random() * spanX;
+        ty = minY + Math.random() * spanY;
+      }
+      if (Math.hypot(tx - posX, ty - posY) >= 120 || attempt === 5) {
+        roamTargetX = Math.max(minX, Math.min(maxX, tx));
+        roamTargetY = Math.max(minY, Math.min(maxY, ty));
+        roamSpeed = 88 + Math.random() * 48;
+        roamPhase = 0;
+        return;
+      }
+    }
+  };
 
   // Eye-tracking & blinking
   let lookX = 0;
@@ -273,11 +335,13 @@ export function mountSquishyPet({
       localStorage.setItem(WANDER_KEY, String(wanderingEnabled));
     } catch {}
     syncWanderButton();
-    if (!wanderingEnabled && petState === 'hop') {
+    if (!wanderingEnabled && petState === 'roam') {
       petState = 'idle';
       vx = 0;
+      vy = 0;
+      bounceOffset = 0;
     }
-    showBubble(wanderingEnabled ? '出去溜达咯 🐾' : '乖乖待在这里', 1800);
+    showBubble(wanderingEnabled ? '满屏溜达模式开启 🐾' : '先乖乖停在这里', 1800);
   });
 
   hideBtn.addEventListener('click', (e) => {
@@ -294,14 +358,14 @@ export function mountSquishyPet({
     try {
       localStorage.setItem(HIDDEN_KEY, 'false');
     } catch {}
-    const { min, max } = getBoundsX();
-    posX = Math.max(min, Math.min(max, window.innerWidth - 116));
-    posY = getFloorY();
-    vx = 0;
-    vy = -220;
-    petState = 'fall';
+    const { maxX, minY, maxY } = getBounds2D();
+    posX = maxX;
+    posY = Math.max(minY + 12, Math.min(maxY - 36, Math.round(window.innerHeight * 0.28)));
+    vx = -210;
+    vy = 45;
+    petState = 'glide';
     syncHiddenState();
-    showBubble('我又回来啦 ✨', 2000);
+    showBubble('我又溜出来啦 ✨', 2000);
   });
 
   const onWindowPointerMove = (e: PointerEvent) => {
@@ -316,7 +380,12 @@ export function mountSquishyPet({
     isPointerDown = true;
     isDragging = false;
     idleElapsed = 0;
-    if (petState === 'sleep') petState = 'idle';
+    bounceOffset = 0;
+    if (petState === 'sleep' || petState === 'roam' || petState === 'glide') {
+      petState = 'idle';
+      vx = 0;
+      vy = 0;
+    }
 
     downClientX = e.clientX;
     downClientY = e.clientY;
@@ -343,15 +412,14 @@ export function mountSquishyPet({
       vy = 0;
       targetSX = 0.88;
       targetSY = 1.18;
-      showBubble('哎呀被拎起来啦~', 1800);
+      showBubble('拎起来满屏飞咯~', 1800);
     }
     if (isDragging) {
-      const nextX = Math.max(0, Math.min(window.innerWidth - size, e.clientX - dragOffsetX));
-      const nextY = Math.max(0, Math.min(getFloorY() + 8, e.clientY - dragOffsetY));
-      dragSampleVX = (nextX - posX) * 28;
-      dragSampleVY = (nextY - posY) * 28;
-      posX = nextX;
-      posY = nextY;
+      const clamped = clampPosToViewport(e.clientX - dragOffsetX, e.clientY - dragOffsetY);
+      dragSampleVX = (clamped.x - posX) * 28;
+      dragSampleVY = (clamped.y - posY) * 28;
+      posX = clamped.x;
+      posY = clamped.y;
       tiltAngle = Math.max(-0.34, Math.min(0.34, dragSampleVX * 0.0005));
     }
   };
@@ -366,9 +434,14 @@ export function mountSquishyPet({
 
     if (isDragging) {
       isDragging = false;
-      petState = 'fall';
-      vx = Math.max(-680, Math.min(680, dragSampleVX * 0.45));
-      vy = Math.max(-540, Math.min(460, dragSampleVY * 0.45));
+      vx = Math.max(-780, Math.min(780, dragSampleVX * 0.45));
+      vy = Math.max(-780, Math.min(780, dragSampleVY * 0.45));
+      petState = Math.hypot(vx, vy) > 28 ? 'glide' : 'idle';
+      if (petState === 'idle') {
+        vx = 0;
+        vy = 0;
+        nextRoamIn = 2.6 + Math.random() * 2.8;
+      }
       targetSX = 1;
       targetSY = 1;
       return;
@@ -398,19 +471,18 @@ export function mountSquishyPet({
     if (petHidden || isDragging) return;
     flipRemaining = Math.PI * 2;
     flipAngle = 0;
-    vy = -260;
-    petState = 'fall';
+    flipPop = 0;
+    flipPopVel = -220;
     spawnBurst('spark', 8);
-    showBubble('转个圈圈 ✦', 1800);
+    showBubble('原地翻跟头 ✦', 1800);
   };
 
   const onResize = () => {
-    const floor = getFloorY();
-    const { min, max } = getBoundsX();
-    posX = Math.max(min, Math.min(max, posX));
-    if (posY > floor || petState === 'idle' || petState === 'sleep') {
-      posY = floor;
-    }
+    const { minX, maxX, minY, maxY } = getBounds2D();
+    posX = Math.max(minX, Math.min(maxX, posX));
+    posY = Math.max(minY, Math.min(maxY, posY));
+    roamTargetX = Math.max(minX, Math.min(maxX, roamTargetX));
+    roamTargetY = Math.max(minY, Math.min(maxY, roamTargetY));
   };
 
   canvas.addEventListener('pointerdown', onCanvasPointerDown);
@@ -426,91 +498,132 @@ export function mountSquishyPet({
 
   // Brief greeting after mount
   const helloTimer = window.setTimeout(() => {
-    if (!petHidden) showBubble('拖我可以满屏走哦 🐾', 2400);
+    if (!petHidden) showBubble('我可以满屏乱跑，也能拎我哦 🐾', 2400);
   }, 1600);
 
   let rafId = 0;
   let lastTime = performance.now();
 
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else {
+      lastTime = performance.now();
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
   const tick = (now: number) => {
+    if (document.hidden) {
+      rafId = 0;
+      return;
+    }
     const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
 
     if (!petHidden) {
-      const floorY = getFloorY();
-      const { min: minX, max: maxX } = getBoundsX();
+      const { minX, maxX, minY, maxY } = getBounds2D();
 
       // State updates
       if (petState === 'idle') {
         idleElapsed += dt;
-        if (idleElapsed > 32) {
+        bounceOffset = Math.sin(now * 0.0028) * 3;
+        if (idleElapsed > 36) {
           petState = 'sleep';
+          bounceOffset = 0;
           showBubble('Zzz… 晚安呼呼', 1800);
-        } else if (wanderingEnabled && !prefersReducedMotion && idleElapsed > nextHopIn) {
-          petState = 'hop';
-          const span = 90 + Math.random() * 110;
-          const dir = posX <= minX + 60 ? 1 : posX >= maxX - 60 ? -1 : Math.random() < 0.5 ? -1 : 1;
-          hopTargetX = Math.max(minX, Math.min(maxX, posX + dir * span));
-          vx = (hopTargetX > posX ? 1 : -1) * 78;
-          vy = -210;
+        } else if (wanderingEnabled && !prefersReducedMotion && idleElapsed > nextRoamIn) {
+          pickRoamTarget();
+          petState = 'roam';
         }
-      } else if (petState === 'hop') {
-        posX += vx * dt;
-        vy += 1250 * dt;
-        posY += vy * dt;
-
-        if (posY >= floorY) {
-          posY = floorY;
-          const distLeft = Math.abs(hopTargetX - posX);
-          if (distLeft < 14 || posX <= minX || posX >= maxX) {
-            posX = Math.max(minX, Math.min(maxX, posX));
-            vx = 0;
-            vy = 0;
-            petState = 'idle';
-            idleElapsed = 0;
-            nextHopIn = 5.5 + Math.random() * 6.5;
-            velSY -= 1.6;
-            velSX += 1.4;
-          } else {
-            // Next mini hop toward target
-            vy = -195;
-            velSY += 1.2;
+      } else if (petState === 'roam') {
+        const dx = roamTargetX - posX;
+        const dy = roamTargetY - posY;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= roamSpeed * dt + 6) {
+          posX = roamTargetX;
+          posY = roamTargetY;
+          vx = 0;
+          vy = 0;
+          bounceOffset = 0;
+          petState = 'idle';
+          idleElapsed = 0;
+          nextRoamIn = 2.6 + Math.random() * 4.2;
+          velSY -= 1.4;
+          velSX += 1.2;
+        } else {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          vx = nx * roamSpeed;
+          vy = ny * roamSpeed;
+          posX = Math.max(minX, Math.min(maxX, posX + vx * dt));
+          posY = Math.max(minY, Math.min(maxY, posY + vy * dt));
+          roamPhase += dt;
+          bounceOffset = -Math.abs(Math.sin(roamPhase * 7.5)) * 7;
+          tiltAngle = Math.max(-0.22, Math.min(0.22, vx * 0.0014));
+          if (Math.random() < dt * 2.2) {
+            particles.push({
+              x: size * 0.5 + (Math.random() - 0.5) * 14,
+              y: size * 0.65,
+              vx: -vx * 0.14 + (Math.random() - 0.5) * 16,
+              vy: -12 - Math.random() * 12,
+              life: 0.42,
+              maxLife: 0.42,
+              radius: 1.5,
+              kind: 'spark',
+            });
           }
         }
-      } else if (petState === 'fall') {
-        vy += 1650 * dt;
+      } else if (petState === 'glide') {
+        const drag = Math.exp(-3.2 * dt);
+        vx *= drag;
+        vy *= drag;
         posX += vx * dt;
         posY += vy * dt;
 
-        if (posX <= 6) {
-          posX = 6;
-          vx = Math.abs(vx) * 0.6;
-        } else if (posX >= window.innerWidth - size - 6) {
-          posX = window.innerWidth - size - 6;
-          vx = -Math.abs(vx) * 0.6;
+        const clamped = clampPosToViewport(posX, posY);
+        let bounced = false;
+        if (posX <= clamped.minX) {
+          posX = clamped.minX;
+          vx = Math.abs(vx) * 0.72;
+          bounced = true;
+        } else if (posX >= clamped.maxX) {
+          posX = clamped.maxX;
+          vx = -Math.abs(vx) * 0.72;
+          bounced = true;
+        }
+        if (posY <= clamped.minY) {
+          posY = clamped.minY;
+          vy = Math.abs(vy) * 0.72;
+          bounced = true;
+        } else if (posY >= clamped.maxY) {
+          posY = clamped.maxY;
+          vy = -Math.abs(vy) * 0.72;
+          bounced = true;
         }
 
-        tiltAngle *= Math.exp(-8 * dt);
+        if (bounced) {
+          velSX += 2.2;
+          velSY -= 2.4;
+          spawnBurst('spark', 4);
+          playSquishSound('land');
+        }
 
-        if (posY >= floorY) {
-          posY = floorY;
-          if (Math.abs(vy) > 320) {
-            vy = -Math.abs(vy) * 0.32;
-            vx *= 0.68;
-            velSX += 2.6;
-            velSY -= 2.8;
-            spawnBurst('spark', 4);
-            playSquishSound('land');
-          } else {
-            vy = 0;
-            vx = 0;
-            tiltAngle = 0;
-            petState = 'idle';
-            idleElapsed = 0;
-            nextHopIn = 5 + Math.random() * 5;
-          }
+        bounceOffset = 0;
+        tiltAngle = Math.max(-0.28, Math.min(0.28, vx * 0.00055));
+
+        if (Math.hypot(vx, vy) < 22) {
+          vx = 0;
+          vy = 0;
+          tiltAngle = 0;
+          petState = 'idle';
+          idleElapsed = 0;
+          nextRoamIn = 2.8 + Math.random() * 3.6;
         }
       } else if (petState === 'sleep') {
+        bounceOffset = 0;
         zzzTimer += dt;
         if (zzzTimer > 1.35) {
           zzzTimer = 0;
@@ -527,7 +640,16 @@ export function mountSquishyPet({
         }
       }
 
-      if (petState !== 'drag' && petState !== 'fall') {
+      if (flipPop !== 0 || flipPopVel !== 0) {
+        flipPopVel += 1100 * dt;
+        flipPop += flipPopVel * dt;
+        if (flipPop >= 0) {
+          flipPop = 0;
+          flipPopVel = 0;
+        }
+      }
+
+      if (petState !== 'drag' && petState !== 'glide' && petState !== 'roam') {
         tiltAngle *= Math.exp(-10 * dt);
       }
 
@@ -593,9 +715,10 @@ export function mountSquishyPet({
         if (p.life <= 0) particles.splice(i, 1);
       }
 
-      root.style.transform = `translate3d(${posX.toFixed(1)}px, ${posY.toFixed(1)}px, 0)`;
+      const renderY = posY + bounceOffset + flipPop;
+      root.style.transform = `translate3d(${posX.toFixed(1)}px, ${renderY.toFixed(1)}px, 0)`;
 
-      const airGap = Math.max(0, floorY - posY);
+      const airGap = Math.max(0, Math.min(24, -(bounceOffset + flipPop)));
       drawMochiPet(ctx, size, dpr, {
         scaleX,
         scaleY,
@@ -623,6 +746,7 @@ export function mountSquishyPet({
     window.clearTimeout(helloTimer);
     if (bubbleTimer !== null) window.clearTimeout(bubbleTimer);
     stopThemeListen();
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('pointermove', onWindowPointerMove);
     window.removeEventListener('resize', onResize);
     canvas.removeEventListener('pointerdown', onCanvasPointerDown);

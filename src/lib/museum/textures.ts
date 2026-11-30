@@ -311,9 +311,10 @@ export function createFloorPlaqueTexture(
   isDark: boolean
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(2, 2);
 
   ctx.fillStyle = isDark ? '#1f262f' : '#f3f0e8';
   ctx.fillRect(0, 0, 512, 256);
@@ -342,7 +343,7 @@ export function createFloorPlaqueTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -656,5 +657,6 @@ export function createArtworkFrameTexture(variant: number): THREE.CanvasTexture 
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }

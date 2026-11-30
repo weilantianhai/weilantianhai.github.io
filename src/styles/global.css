@@ -880,6 +880,18 @@ body.swiss-page-fixed-bg::before {
   color: var(--text-primary);
 }
 
+@media (max-width: 899px) {
+  .frosted-plaque {
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+  }
+  .glass-panel,
+  .glass-panel-strong {
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+  }
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

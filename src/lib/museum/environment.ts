@@ -21,8 +21,8 @@ export interface PedestalBay {
   bayGroup: THREE.Group;
   exhibitMount: THREE.Group;
   hitMesh: THREE.Mesh;
-  spotLight: THREE.SpotLight;
-  pictureLight: THREE.PointLight;
+  spotLight: THREE.SpotLight | null;
+  pictureLight: THREE.PointLight | null;
   plaqueMat: THREE.MeshStandardMaterial;
   lightTex: THREE.CanvasTexture;
   darkTex: THREE.CanvasTexture;
@@ -43,6 +43,8 @@ export interface MuseumEnvironment {
   shafts: THREE.Mesh[];
   bays: PedestalBay[];
   corridorDepthLights: THREE.PointLight[];
+  sharedSpotLight: THREE.SpotLight | null;
+  sharedPictureLight: THREE.PointLight | null;
   setPlaqueTheme: (isDark: boolean) => void;
   setShaftTilt: (tiltZ: number) => void;
   updateCorridor: (smoothPhase: number, elapsed: number) => void;
@@ -151,7 +153,8 @@ function createSquareRingGeometry(
   innerHalf: number,
   depth: number,
   bevelSize: number,
-  uvScale = 0.24
+  uvScale = 0.24,
+  bevelSegments = 2
 ): THREE.ExtrudeGeometry {
   const outer = new THREE.Shape();
   outer.moveTo(-outerHalf, -outerHalf);
@@ -174,7 +177,7 @@ function createSquareRingGeometry(
     bevelEnabled: hasBevel,
     bevelThickness: hasBevel ? bevelSize : 0,
     bevelSize: hasBevel ? bevelSize : 0,
-    bevelSegments: hasBevel ? 2 : 0,
+    bevelSegments: hasBevel ? bevelSegments : 0,
     curveSegments: 1,
   });
   geom.translate(0, 0, -depth * 0.5);
@@ -195,7 +198,7 @@ export function buildMuseumEnvironment(
   pavilions: MuseumPavilionInput[],
   textures: ArchitecturalTextures,
   palette: MuseumThemePalette,
-  _enableReflector = true
+  compact = false
 ): MuseumEnvironment {
   // Architectural surface materials
   const floorMat = new THREE.MeshPhysicalMaterial({
@@ -281,36 +284,62 @@ export function buildMuseumEnvironment(
     depthWrite: false,
   });
 
-  // 1. Endless Twisting Square Portal Corridor (InstancedMesh x 38)
-  const portalGeom = createSquareRingGeometry(4.25, 3.15, 0.72, 0.045, 0.22);
-  const trimGeom = createSquareRingGeometry(3.2, 3.145, 0.06, 0, 0.25);
-  const coveGeom = createSquareRingGeometry(3.15, 3.1, 0.045, 0, 0.25);
+  // 1. Endless Twisting Square Portal Corridor
+  const frameCount = compact ? 58 : CORRIDOR_FRAME_COUNT;
+  const bevelSegs = compact ? 1 : 2;
+  const portalGeom = createSquareRingGeometry(4.25, 3.15, 0.72, 0.045, 0.22, bevelSegs);
+  const trimGeom = createSquareRingGeometry(3.2, 3.145, 0.06, 0, 0.25, 0);
+  const coveGeom = createSquareRingGeometry(3.15, 3.1, 0.045, 0, 0.25, 0);
 
-  const portalInstanced = new THREE.InstancedMesh(portalGeom, wallMat, CORRIDOR_FRAME_COUNT);
+  const portalInstanced = new THREE.InstancedMesh(portalGeom, wallMat, frameCount);
   portalInstanced.castShadow = true;
   portalInstanced.receiveShadow = true;
   portalInstanced.frustumCulled = false;
   portalInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(portalInstanced);
 
-  const trimInstanced = new THREE.InstancedMesh(trimGeom, metalMat, CORRIDOR_FRAME_COUNT);
-  trimInstanced.receiveShadow = true;
+  const trimInstanced = new THREE.InstancedMesh(trimGeom, metalMat, frameCount);
+  trimInstanced.receiveShadow = !compact;
   trimInstanced.frustumCulled = false;
   trimInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(trimInstanced);
 
-  const coveInstanced = new THREE.InstancedMesh(coveGeom, ledMat, CORRIDOR_FRAME_COUNT);
+  const coveInstanced = new THREE.InstancedMesh(coveGeom, ledMat, frameCount);
   coveInstanced.frustumCulled = false;
   coveInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(coveInstanced);
 
   // 2. Depth Warm Architectural Bounce Lights down the tunnel
-  const depthLightNear = new THREE.PointLight(0xffd292, 0, 28, 1.35);
-  depthLightNear.position.set(0, 1.4, -11.0);
-  const depthLightFar = new THREE.PointLight(0xffd292, 0, 34, 1.35);
-  depthLightFar.position.set(0, 1.4, -26.5);
-  scene.add(depthLightNear, depthLightFar);
-  const corridorDepthLights = [depthLightNear, depthLightFar];
+  const depthLightNear = new THREE.PointLight(0xffd292, 0, compact ? 32 : 28, compact ? 1.3 : 1.35);
+  depthLightNear.position.set(0, 1.4, compact ? -12.5 : -11.0);
+  const corridorDepthLights: THREE.PointLight[] = [depthLightNear];
+  scene.add(depthLightNear);
+  if (!compact) {
+    const depthLightFar = new THREE.PointLight(0xffd292, 0, 34, 1.35);
+    depthLightFar.position.set(0, 1.4, -26.5);
+    scene.add(depthLightFar);
+    corridorDepthLights.push(depthLightFar);
+  }
+
+  let sharedSpotLight: THREE.SpotLight | null = null;
+  let sharedPictureLight: THREE.PointLight | null = null;
+  if (compact) {
+    sharedSpotLight = new THREE.SpotLight(
+      palette.skylightColorHex,
+      palette.spotIntensity,
+      14,
+      Math.PI / 4.6,
+      0.62,
+      1.2
+    );
+    sharedSpotLight.position.set(1.6, 2.55, 1.85);
+    sharedSpotLight.target.position.set(-2.15, -0.35, 0.08);
+    scene.add(sharedSpotLight, sharedSpotLight.target);
+
+    sharedPictureLight = new THREE.PointLight(0xffcf8c, 0, 6.8, 1.5);
+    sharedPictureLight.position.set(-2.55, 1.28, 0.05);
+    scene.add(sharedPictureLight);
+  }
 
   // 3. Cantilevered Side Exhibit Consoles (alternating Left / Right walls along corridor spiral)
   const consoleSlabGeom = new RoundedBoxGeometry(1.86, 0.14, 1.38, 3, 0.018);
@@ -467,23 +496,27 @@ export function buildMuseumEnvironment(
     plaqueGroup.add(plaqueFoot, plaquePlate);
     bayGroup.add(plaqueGroup);
 
-    // Cross-corridor Museum Spotlight aimed at side sculpture
-    const spotLight = new THREE.SpotLight(
-      palette.skylightColorHex,
-      palette.spotIntensity,
-      14,
-      Math.PI / 4.6,
-      0.62,
-      1.2
-    );
-    spotLight.position.set(-side * 1.6, 2.55, 1.85);
-    spotLight.target.position.set(side * 2.15, -0.35, 0.08);
-    bayGroup.add(spotLight, spotLight.target);
+    // Cross-corridor Museum Spotlight aimed at side sculpture (desktop per-bay; mobile shares one tracked light)
+    let spotLight: THREE.SpotLight | null = null;
+    let pictureLight: THREE.PointLight | null = null;
+    if (!compact) {
+      spotLight = new THREE.SpotLight(
+        palette.skylightColorHex,
+        palette.spotIntensity,
+        14,
+        Math.PI / 4.6,
+        0.62,
+        1.2
+      );
+      spotLight.position.set(-side * 1.6, 2.55, 1.85);
+      spotLight.target.position.set(side * 2.15, -0.35, 0.08);
+      bayGroup.add(spotLight, spotLight.target);
 
-    // Local warm PointLight right beneath side brass picture lamp
-    const pictureLight = new THREE.PointLight(0xffcf8c, 0, 6.8, 1.5);
-    pictureLight.position.set(side * 2.55, 1.28, 0.05);
-    bayGroup.add(pictureLight);
+      // Local warm PointLight right beneath side brass picture lamp
+      pictureLight = new THREE.PointLight(0xffcf8c, 0, 6.8, 1.5);
+      pictureLight.position.set(side * 2.55, 1.28, 0.05);
+      bayGroup.add(pictureLight);
+    }
 
     // Interactive hover/click hit box around cantilevered sculpture
     const hitMesh = new THREE.Mesh(hitGeom, hitMat);
@@ -522,17 +555,17 @@ export function buildMuseumEnvironment(
 
   const shafts: THREE.Mesh[] = [];
   const shaftGeom = new THREE.PlaneGeometry(3.2, 7.6);
-  const shaftCount = 6;
+  const shaftCount = compact ? 3 : 6;
   for (let s = 0; s < shaftCount; s++) {
     const shaft = new THREE.Mesh(shaftGeom, shaftMat);
-    shaft.position.set(0, 0.4, -s * CORRIDOR_FRAME_STEP_Z * 2.2 - 1.2);
+    shaft.position.set(0, 0.4, -s * CORRIDOR_FRAME_STEP_Z * (compact ? 3.8 : 2.2) - 1.2);
     shaft.rotation.y = (s % 2 === 0 ? 1 : -1) * 0.28;
     scene.add(shaft);
     shafts.push(shaft);
   }
 
   // 5. Seamless GPU-Animated Floating Dust Motes inside Tunnel
-  const dustCount = 860;
+  const dustCount = compact ? 420 : 860;
   const dustSpanZ = CORRIDOR_BAY_SPAN_Z * 3;
   const positions = new Float32Array(dustCount * 3);
   const sizes = new Float32Array(dustCount);
@@ -593,6 +626,7 @@ export function buildMuseumEnvironment(
   const trimDummy = new THREE.Object3D();
   const coveDummy = new THREE.Object3D();
   let lastTilt = -0.22;
+  let lastCorridorPhase = Number.NaN;
 
   return {
     floorMat,
@@ -609,6 +643,8 @@ export function buildMuseumEnvironment(
     shafts,
     bays,
     corridorDepthLights,
+    sharedSpotLight,
+    sharedPictureLight,
     setPlaqueTheme: (isDark: boolean) => {
       bays.forEach((bay) => {
         bay.plaqueMat.map = isDark ? bay.darkTex : bay.lightTex;
@@ -620,43 +656,50 @@ export function buildMuseumEnvironment(
     },
     updateCorridor: (smoothPhase: number, elapsed: number) => {
       const travelZ = smoothPhase * CORRIDOR_BAY_SPAN_Z;
-      const baseK = Math.floor(travelZ / CORRIDOR_FRAME_STEP_Z) - 5;
 
-      for (let idx = 0; idx < CORRIDOR_FRAME_COUNT; idx++) {
-        const k = baseK + idx;
-        const z = -k * CORRIDOR_FRAME_STEP_Z + travelZ;
-        const roll = k * CORRIDOR_STEP_ANGLE - smoothPhase * (Math.PI / 2);
+      if (
+        Number.isNaN(lastCorridorPhase) ||
+        Math.abs(smoothPhase - lastCorridorPhase) >= 0.00005
+      ) {
+        lastCorridorPhase = smoothPhase;
+        const baseK = Math.floor(travelZ / CORRIDOR_FRAME_STEP_Z) - 5;
 
-        dummyObj.position.set(0, 0, z);
-        dummyObj.rotation.set(0, 0, roll);
-        dummyObj.updateMatrix();
-        portalInstanced.setMatrixAt(idx, dummyObj.matrix);
+        for (let idx = 0; idx < frameCount; idx++) {
+          const k = baseK + idx;
+          const z = -k * CORRIDOR_FRAME_STEP_Z + travelZ;
+          const roll = k * CORRIDOR_STEP_ANGLE - smoothPhase * (Math.PI / 2);
 
-        trimDummy.position.set(0, 0, z - 0.29);
-        trimDummy.rotation.set(0, 0, roll);
-        trimDummy.updateMatrix();
-        trimInstanced.setMatrixAt(idx, trimDummy.matrix);
+          dummyObj.position.set(0, 0, z);
+          dummyObj.rotation.set(0, 0, roll);
+          dummyObj.updateMatrix();
+          portalInstanced.setMatrixAt(idx, dummyObj.matrix);
 
-        coveDummy.position.set(0, 0, z - 0.34);
-        coveDummy.rotation.set(0, 0, roll);
-        coveDummy.updateMatrix();
-        coveInstanced.setMatrixAt(idx, coveDummy.matrix);
-      }
+          trimDummy.position.set(0, 0, z - 0.29);
+          trimDummy.rotation.set(0, 0, roll);
+          trimDummy.updateMatrix();
+          trimInstanced.setMatrixAt(idx, trimDummy.matrix);
 
-      portalInstanced.instanceMatrix.needsUpdate = true;
-      trimInstanced.instanceMatrix.needsUpdate = true;
-      coveInstanced.instanceMatrix.needsUpdate = true;
+          coveDummy.position.set(0, 0, z - 0.34);
+          coveDummy.rotation.set(0, 0, roll);
+          coveDummy.updateMatrix();
+          coveInstanced.setMatrixAt(idx, coveDummy.matrix);
+        }
 
-      const bayCount = bays.length || 4;
-      for (let i = 0; i < bays.length; i++) {
-        const bay = bays[i];
-        let relBay = (((bay.index - smoothPhase) % bayCount) + bayCount) % bayCount;
-        if (relBay > 2.5) relBay -= bayCount;
+        portalInstanced.instanceMatrix.needsUpdate = true;
+        trimInstanced.instanceMatrix.needsUpdate = true;
+        coveInstanced.instanceMatrix.needsUpdate = true;
 
-        const z = -relBay * CORRIDOR_BAY_SPAN_Z;
-        bay.bayGroup.position.set(0, 0, z);
-        bay.bayGroup.rotation.set(0, 0, relBay * (Math.PI / 2));
-        bay.bayGroup.visible = z < 7.5;
+        const bayCount = bays.length || 4;
+        for (let i = 0; i < bays.length; i++) {
+          const bay = bays[i];
+          let relBay = (((bay.index - smoothPhase) % bayCount) + bayCount) % bayCount;
+          if (relBay > 2.5) relBay -= bayCount;
+
+          const z = -relBay * CORRIDOR_BAY_SPAN_Z;
+          bay.bayGroup.position.set(0, 0, z);
+          bay.bayGroup.rotation.set(0, 0, relBay * (Math.PI / 2));
+          bay.bayGroup.visible = z < 7.5;
+        }
       }
 
       shafts.forEach((s, idx) => {
