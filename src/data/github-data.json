@@ -1,6 +1,6 @@
 {
   "username": "weilantianhai",
-  "syncedAt": "2026-12-25T08:42:49.846Z",
+  "syncedAt": "2026-12-26T08:18:48.845Z",
   "source": "github-api",
   "profile": {
     "login": "weilantianhai",
@@ -21,7 +21,7 @@
       "language": "TypeScript",
       "homepage": null,
       "html_url": "https://github.com/weilantianhai/weilantianhai.github.io",
-      "pushed_at": "2026-12-24T08:27:05Z",
+      "pushed_at": "2026-12-25T08:42:50Z",
       "updated_at": "2026-11-30T05:49:29Z",
       "created_at": "2026-11-29T08:30:45Z",
       "default_branch": "main",
@@ -62,7 +62,7 @@
       "created_at": "2026-11-28T08:37:35Z",
       "default_branch": "main",
       "license": null,
-      "readme": "# JFX34D Agent\n\n面向 **JFX34D（JavaFX 四维几何渲染器）** 的 AI Agent 核心模块与自动化评测/数据集生成工作台。\n\n项目将自然语言指令编译为结构化 **IR（Intermediate Representation，中间表示）** 批量驱动 4D 渲染场景与相机操作，并通过多轮执行回执（Tool Results）实现闭环自纠错与任务收尾；同时提供 `dataset` 工作台用于题库生成、自动/人工评分与模型横向评测。\n\n---\n\n## 总体架构\n\n```text\n用户输入 / 评测任务 (TaskGoal)\n        │\n        ▼\n┌───────────────────────────────────────────────────────────┐\n│  agent.interfaces.AgentInterface (AgentInterfaceImpl)     │\n│  - 单后台守护线程 (agent-worker) + BlockingDeque 请求队列   │\n│  - 多轮闭环调度 (最多 MAX_ROUNDS = 30 轮)                   │\n└───────┬───────────────────────────────────▲───────────────┘\n        │ messages (system + user + receipts)│ Markdown 回执 / 解析错误\n        ▼                                   │\n┌───────────────────────┐       ┌───────────┴───────────────┐\n│ agent.llm.LLMClient   │       │ agent.ir.resolver.IRParser │\n│ - OpenAI 兼容 Chat API │──────▶│ - 校验 version=1 / 操作上限 │\n│ - DeepSeek / LM Studio│ JSON  │ - OperationRegistry (39类) │\n└───────────────────────┘       └───────────┬───────────────┘\n                                            │ IRBundle (IRCommand[])\n                                            ▼\n                                ┌───────────────────────────┐\n                                │ agent.execute.CommandExecutor │\n                                │ - 逐条执行 IOperation       │\n                                │ - GuardedOperation 错误兜底 │\n                                │ - FxThreads 切到 FX 主线程  │\n                                └───────────┬───────────────┘\n                                            │\n                        ┌───────────────────┴───────────────────┐\n                        ▼                                       ▼\n          mai_onsyn.renderer.RendererInterface      HCloudbyte.ui.UIInterface\n               (4D 模型树 / 网格 / 相机状态)              (相机机位书签 / 视口)\n```\n\n---\n\n## 目录与模块划分\n\n```text\njfx34d-agent/\n├── agent/                          # AI Agent 核心运行时（包名：weilantianhai.agent）\n│   ├── config/                     # 配置与密钥加载（AppConfig、DeepSeekConfig、EnvLoader）\n│   ├── interfaces/                 # 对外门面、回调与多轮调度循环\n│   │   ├── AgentInterface.java     # 入口接口：生命周期、队列提交、动态切换 LLMClient\n│   │   ├── ResponseListener.java   # 最终文本回复 / 异常回调\n│   │   └── impl/\n│   │       ├── AgentInterfaceImpl.java # 多轮对话主循环（最多 30 轮）\n│   │       └── TraceAnalysis.java      # 从执行回执中拆分类型级/执行级错误\n│   ├── ir/                         # 中间表示（IR）定义与 39 个场景操作实现\n│   │   ├── IRBundle.java           # 单轮输出结构（version、done、content、operations）\n│   │   ├── IRCommand.java          # 单条指令（type、id、no_result、impl）\n│   │   ├── resolver/\n│   │   │   ├── IRParser.java       # JSON → IRBundle 解析与合法性校验\n│   │   │   └── OperationRegistry.java # 39 种指令的工厂注册表\n│   │   └── operations/             # 具体操作实现（继承 GuardedOperation / FxThreads 调度）\n│   ├── execute/                    # 指令执行器与 Markdown 回执格式化\n│   ├── llm/                        # LLM HTTP 客户端与系统提示词加载（/prompts/system.md）\n│   ├── trace/                      # 逐轮追踪数据（RoundTrace、TraceListener）\n│   └── util/                       # JSON 参数解析辅助\n└── dataset/                        # 评测与数据集采集工作台（包名：weilantianhai.dataset）\n    ├── core/                       # 任务执行器、场景快照与基线复位、自动判据评估\n    ├── tasks/                      # 内置题库、JSONL 加载与 LLM 自动出题\n    ├── store/                      # 数据集落盘（raw / index.jsonl / summary）\n    ├── summary/                    # 指标聚合统计（MetricsAggregator）\n    ├── ui/                         # JavaFX 工作台入口（DatasetLauncher / DatasetApp）\n    └── README.md                   # 数据集工具详细使用说明\n```\n\n---\n\n## 核心设计要点\n\n### 1. 基于 JSON IR 的多轮闭环协议\n- **协议结构**：LLM 每轮返回一条 JSON（`version: 1`），包含 `done`、`content` 与 `operations` 数组（单轮最多 `AppConfig.MAX_OPERATIONS = 50` 条）。\n- **两段式收尾**：当 `done = false` 时执行 `operations`，将 `no_result = false` 的结果拼为 Markdown 回执以 `[Tool Results]` 身份喂回对话继续下一轮；当 `done = true`（且 `operations` 为空）时结束循环并向用户返回 `content`。\n- **容错自愈**：无论是 `IRParser` 解析报错，还是单条操作执行异常，都不会直接中断请求。`GuardedOperation` 会捕获解析期与运行期错误并转为标准 Error Markdown 回传给 LLM，让模型在下一轮自行修正参数或调用方式。\n\n### 2. 39 类受控 4D 场景操作（`OperationRegistry`）\n指令通过 `OperationRegistry` 集中注册，按职责分为 8 组：\n- **相机位置（3）**：`GET_CAMERA_POS`、`MOVE_CAMERA_POS`、`SET_CAMERA_POS`\n- **相机视角（3）**：`GET_CAMERA_VIEW`、`ROTATE_CAMERA_VIEW`、`SET_CAMERA_VIEW`\n- **相机机位书签（6）**：`LIST / SAVE / SET / GO / RENAME / DELETE_CAMERA_BOOKMARK`（联动 `UIInterface`）\n- **模型树管理（9）**：`LIST / CREATE / DELETE / COPY / MERGE / RENAME / SET_MODEL_VISIBLE` 等\n- **模型变换（2）**：`GET_MODEL_MATRIX`、`TRANSFORM_MODEL`\n- **4D 基础几何生成（7）**：`CREATE_TETRAHEDRON`、`CREATE_5CELL`、`CREATE_16CELL`、`CREATE_TESSERACT`、`CREATE_PRISM4`、`CREATE_CONE4`、`CREATE_BALL4`\n- **4D 网格雕刻（7）**：`GET_MODEL_INFO`、`GET_TETRAHEDRON`、`SET_TETRAHEDRON_VERTEX`、`TRANSFORM_TETRAHEDRONS`、`ADD_TETRAHEDRON`、`REMOVE_TETRAHEDRON`、`SLICE_MODEL`\n- **历史数据集查询（2）**：`LIST_DATASET_CATEGORIES`、`GET_DATASET_RECORDS`\n\n### 3. 线程模型与 JavaFX 线程封送\n- `AgentInterfaceImpl` 使用单独的后台守护线程 `agent-worker` 从 `BlockingDeque` 顺序消费请求，不阻塞 UI。\n- 涉及渲染器与 UI 状态读写的 `IOperation` 通过 `FxThreads.call/run`（`Platform.runLater` + `CountDownLatch`）同步封送到 JavaFX Application Thread 执行。\n\n### 4. 模型接入与运行时热切换\n- `LLMClient` 基于 `java.net.http.HttpClient` 对接 OpenAI 兼容 `/chat/completions` 接口，内置两套预设：\n  - **DeepSeek**：从 `src/main/resources/deepseek.properties` 与 `.env` 读取 `baseURL`、`model` 与密钥环境变量名。\n  - **本地 LM Studio**：默认连接 `http://localhost:1234/v1`（`qwen/qwen3.5-9b`）。\n- 支持思考模式开关（`thinking.type` / `reasoning_effort`）及采样温度控制；`AgentInterface.setClient(...)` 支持在任务间隙切换底层模型以做横向对比。\n\n### 5. 可观测性与数据集评测（`trace` + `dataset`）\n- 每轮执行生成 `RoundTrace`，结合 `TraceAnalysis` 将错误细分为 **类型级错误（`typeErrors`）** 与 **执行级错误（`execErrors`）**，并在每轮后通过 `SceneSnapshotter` 采集世界状态快照。\n- 评测工作台入口为 `weilantianhai.dataset.ui.DatasetLauncher`（内含 `StartPanel`、`ScorePanel` 与 4D 视口），具体参数与出题/打分流程参见 [dataset/README.md](./dataset/README.md)。\n\n---\n\n## 运行依赖说明\n\n本仓库为代码模块归档，完整编译运行需将其置于包含以下宿主依赖的 JavaFX / Maven 工程中：\n- **宿主模块**：`mai_onsyn.renderer.*`（4D 渲染引擎）、`HCloudbyte.ui.*`（宿主窗口与机位 UI 接口）\n- **三方库**：`fastjson2`、JavaFX、`atlantafx`（`PrimerDark` 主题）\n- **资源与配置**：classpath 下的 `/prompts/system.md`、`src/main/resources/deepseek.properties` 及根目录 `.env`",
+      "readme": null,
       "topics": [],
       "fork": false,
       "archived": false
@@ -192,7 +192,7 @@
       "created_at": "2026-08-17T16:02:57Z",
       "default_branch": "main",
       "license": null,
-      "readme": "# My Favorite Web — 我的常用网站导航\n\n> 一个极简、美观的毛玻璃风格个人导航页，支持深色/浅色主题切换与跟随系统。\n\n📝 **项目备注：** 本页面由 DeepSeekHarness + DeepSeek-V4-flash 生成，是作者学习 **Vibe Coding**（AI 对话式编程）和 **GitHub 仓库管理**的练手作品，同时也用来收藏和记录自己认为有价值的网站。\n\n🔗 **在线地址：** <https://weilantianhai.github.io/my-favorite-web-nsv/my-nav.html>\n\n---\n\n## 特性\n\n- 三档主题切换 — 深色 / 跟随系统 / 浅色，一键切换，偏好自动保存到本地\n- 跟随系统 — 实时监听系统主题变化，无需手动刷新\n- 毛玻璃设计 — 深色半透明 + 浅色淡蓝玻璃质感，鼠标跟随光晕动效\n- 彩色渐变背景 — 紫、粉、蓝三色径向渐变，营造沉浸氛围\n- 响应式布局 — 桌面 3 列、平板 2 列、手机 1 列，完美适配各种屏幕\n- 零框架依赖 — 纯 HTML + CSS + JavaScript，加载极快\n\n## 网站分类\n\n| 分类 | 站点 |\n|------|------|\n| AI 工具 | DeepSeek Chat、ChatGPT、Google Gemini、SenseNova |\n| 开发工具 | GitHub、Iconfont、Token FBI、SimpFun |\n| 影音娱乐 | BiliBili、抖音 |\n| 资源查找 | SnapAny |\n| 学习教育 | 重庆师范大学、超星学习 |\n\n## 设计亮点\n\n### 主题系统\n采用 CSS 自定义属性（--bg、--text、--card-bg 等）统一管理颜色，data-resolved 属性始终反映实际可见主题，切换动画平滑自然。\n\n### 毛玻璃卡片\n- 深色模式：半透明白色玻璃\n- 浅色模式：淡蓝色毛玻璃（rgba(219, 234, 254, 0.6)）\n\n### 三档切换开关\n点击循环：深色 -> 跟随系统 -> 浅色 -> 深色，滑块三个位置对应三种模式，文字提示同步显示当前模式。\n\n## 本地使用\n\ngit clone https://github.com/weilantianhai/my-favorite-web-nsv.git\n直接用浏览器打开 my-nav.html 即可\n\n## 许可\n\nMIT",
+      "readme": null,
       "topics": [],
       "fork": false,
       "archived": false
@@ -2259,6 +2259,11 @@
           },
           {
             "date": "2026-12-25",
+            "count": 0,
+            "level": 0
+          },
+          {
+            "date": "2026-12-26",
             "count": 0,
             "level": 0
           }
